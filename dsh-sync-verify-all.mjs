@@ -2,16 +2,33 @@
 // 每个测试文件都在临时目录里自建隔离实例，不接触真实数据。
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
+
+// 四套测试都直接加载已安装的插件源码。先装插件再跑，否则会连报四行模块找不到。
+// 装在非默认位置时用 DSH_SYNC_PKG 指过去，或设 DSH_PROFILE 换 profile。
+const pkgDir =
+  process.env.DSH_SYNC_PKG ||
+  join(homedir(), '.dsh', 'profiles', process.env.DSH_PROFILE || 'desktop', 'node_modules', 'dsh-plugin-dsh-sync')
+if (!existsSync(pkgDir)) {
+  console.error(`找不到插件源码：${pkgDir}`)
+  console.error('先按 dsh-sync-peer-setup.md 第 1 节装好插件，再重启 DSH 跑这条命令。')
+  console.error('装在别处时：$env:DSH_SYNC_PKG="<插件包绝对路径>"; node .\\dsh-sync-verify-all.mjs')
+  process.exit(2)
+}
+
 const suites = [
   ['基线链路（传输/删除/未配对）', 'dsh-sync-e2e.mjs'],
   ['会话与工作区（追加/分叉/并集）', 'dsh-sync-e2e2.mjs'],
   ['凭据与模型块（API_KEY/白名单块）', 'dsh-sync-e2e3.mjs'],
   ['真实发现与配对（面板链路）', 'dsh-sync-e2e4.mjs'],
 ]
+
+console.log(`插件源码：${pkgDir}`)
+console.log('')
 
 let totalPassed = 0
 let totalAll = 0

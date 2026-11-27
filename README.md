@@ -31,6 +31,8 @@ notepad .\dsh-sync-peer-setup.md
 
 ## 两条闸（都不需要第二台机器）
 
+顺序有要求：**先按第 1 节装好插件并重启 DSH，再跑测试**。四套测试直接加载 `~/.dsh/profiles/desktop/node_modules/dsh-plugin-dsh-sync` 里的源码；没装插件时 `verify-all` 会直接报「找不到插件源码」并以 `2` 退出，不会假装跑过。
+
 ```powershell
 node .\dsh-sync-verify-all.mjs             # 期望：合计 39/39 passed，全部通过；exit 0
 node .\dsh-sync-acceptance.mjs             # 期望：结果：7/7 项通过；exit 0
@@ -38,6 +40,14 @@ node .\dsh-sync-acceptance.mjs --self-test # 期望：闸有效（会 fail）；
 ```
 
 三条都返回 `0` 才算这套交付本身没问题。第二条闸的 `--self-test` 会故意塞一个不存在的产物，用来证明它真的会判 fail，而不是永远打印通过。
+
+插件不在默认位置（换了 profile 或装在别处）时，先指路再跑：
+
+```powershell
+$env:DSH_PROFILE = 'desktop'                    # 或
+$env:DSH_SYNC_PKG = 'D:\path\to\dsh-plugin-dsh-sync'
+node .\dsh-sync-verify-all.mjs                  # 首行会打印实际加载的「插件源码」路径
+```
 
 > 这些测试都在临时目录里自建隔离实例（各自的 home、各自的端口），不读写 `%USERPROFILE%\.dsh` 下的真实数据，跑测试不会影响正在用的 DSH。
 
