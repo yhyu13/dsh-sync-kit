@@ -1,0 +1,276 @@
+# DSH 双机同步 · 对端（第二台机器）安装与配对清单
+
+版本口径：插件 `dsh-plugin-dsh-sync` 0.10.25；第一台机器（DESKTOP-QE51K9H）已核实运行状态。
+直接照抄，不需要理解原理。
+
+---
+
+## 0. 前置条件（两分钟确认）
+
+- [ ] 两台机器在同一个路由器 / 同一个 Wi-Fi 下（同网段，例如都在 `192.168.1.x`）。
+- [ ] 两台都能正常打开 DSH。
+- [ ] 第二台能 `ping 192.168.1.80` 通。
+
+> 说明：插件目前拿不到 DSH 的账号 ID（第一台实测 `accountId: null`），设备分组会退化为「本机随机组」。两台的分组因此不同，面板上对方可能标成「非同账号设备」。这只是标签，不影响发现与配对。
+
+---
+
+## 1. 在第二台机器安装插件
+
+任选一条路线，装完都要重启 DSH。
+
+### 路线 A：应用内插件管理器（推荐）
+
+```text
+plugin_manager install_bundle target=<插件包解压后的绝对路径>\dsh-sync
+```
+
+或打开「设置 → 插件」，在插件市场里找 `dsh-sync` 安装。
+
+### 路线 B：npm 包 + 自带安装脚本
+
+```powershell
+npm pack dsh-plugin-dsh-sync@0.10.25
+tar -xf dsh-plugin-dsh-sync-0.10.25.tgz
+cd package
+powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1
+```
+
+> 本机没有安装 PowerShell 7，`pwsh` 命令不存在。插件 README 里写的是 `pwsh`，在你这台机器上直接跑会报「无法将 pwsh 项识别为 cmdlet」。用系统自带的 Windows PowerShell 5.1（`powershell`）。
+
+包内没有 `install.ps1` 时改用：
+
+```powershell
+node scripts\install-profile.mjs --profile desktop
+```
+
+### 安装成功的判据（三条都要满足）
+
+```powershell
+(Get-Content "$env:USERPROFILE\.dsh\profiles\desktop\package.json" -Raw | ConvertFrom-Json).dependencies.'dsh-plugin-dsh-sync'
+(Get-Content "$env:USERPROFILE\.dsh\profiles\desktop\package.json" -Raw | ConvertFrom-Json).dsh.profile.bundles -match 'sync'
+```
+
+期望分别输出 `^0.10.25` 与 `dsh-plugin-dsh-sync`。
+
+```powershell
+Get-ChildItem "$env:USERPROFILE\.dsh\dsh-sync"
+```
+
+期望看到 `device.json`、`sync-settings.json`、`sync.log`、`push-guard.json`。
+
+```powershell
+Get-Content "$env:USERPROFILE\.dsh\dsh-sync\sync.log" -Tail 5
+```
+
+期望有一行 `sync server listening on 0.0.0.0:<端口>`，端口每次重启会变，记下来备用。
+
+---
+
+## 1.5 跑一次自检（两台都跑）
+
+配套脚本 `dsh-sync-check.ps1` 把后面几步的检查一次做完，普通权限即可：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\dsh-sync-check.ps1
+```
+
+它检查：程序是否在跑、插件依赖与 bundle 是否登记、状态文件与监听端口、`/hello` 端点是否响应、局域网地址与网络类型、入站防火墙规则是否存在、有没有第三方安全软件、8 秒内能否发现其他设备。
+
+脚本必须保存为 UTF-8 带 BOM，否则 Windows PowerShell 5.1 会按 GBK 解码中文，直接语法报错。分发时不要用会去掉 BOM 的编辑器另存。
+
+---
+
+## 2. 放行防火墙（这一步不能跳）
+
+第一台实测结论：没有任何放行规则，入站默认拒绝。也就是说 A 现在收不到任何外部连接，第二台装好了也连不进来。
+Windows 没有弹过窗，实际也不会自己补规则 —— 必须手动加，且需要管理员权限。
+
+三条已核实的前提，决定规则怎么写：
+
+- 活动网卡是 `以太网`（192.168.1.80，默认网关 192.168.1.1），网络类型 = Private，所以 `-Profile Private` 有效，不用改成 Public。
+- 防火墙 `NotifyOnListen = True`（本该在监听时弹窗），但规则始终没生成，说明弹窗被第三方安全软件接管或已被关掉。不要等弹窗。
+- 本机装有腾讯电脑管家，其 RTP 服务在运行，可能形成第二道拦截。
+
+按程序放行，而不是按端口。原因：数据传输端口每次重启 DSH 都会变，按端口写的规则下次就失效；按程序写的规则一次管住发现端口与数据端口。
+
+管理员身份打开 PowerShell，把路径换成目标机自己的 exe 路径：
+
+```powershell
+New-NetFirewallRule -DisplayName "DeepSeek Harness LAN sync" `
+  -Direction Inbound `
+  -Program "C:\Users\yuhang\AppData\Local\Programs\DeepSeek Harness\DeepSeek Harness.exe" `
+  -Protocol Any -Profile Private -Action Allow
+```
+
+第二台同样执行一次，路径换成它自己的。
+
+验证据：
+
+```powershell
+Get-NetFirewallRule -DisplayName "DeepSeek Harness LAN sync" | Select-Object DisplayName,Enabled,Direction,Action,Profile
+```
+
+期望 `Enabled: True`、`Direction: Inbound`、`Action: Allow`、`Profile: Private`。
+
+端口口径（仅用于理解，不要拿来写规则）：
+
+- UDP `47821` — 设备发现，组播地址 `239.255.77.77`
+- TCP `<随机端口>` — 数据传输，见 `sync.log` 当前值
+
+---
+
+## 3. 配对
+
+1. 两端都打开左侧栏「设备同步」面板，等对方出现（每 4 秒广播一次，通常十几秒内可见）。
+2. 看不到对方就点「附近设备 → 手动添加」，填对方面板上实时显示的 `本机地址:监听端口`。不要抄文档里的端口，每次重启都会变。
+3. 两端各点「配对」，各自出现一个 6 位数字。
+4. 两个数字必须一致，一致后各自点「确认配对」。不一致说明中间有第三方设备，取消重来。
+5. 配对写入 `%USERPROFILE%\.dsh\dsh-sync\trust.json`，之后不再需要确认。
+
+### 本机的发现广播自检（已验证可用）
+
+在任一台执行下面这段，能打印出对端 JSON 即说明广播正常：
+
+```powershell
+$js = @'
+const dgram = require("dgram");
+const s = dgram.createSocket({ type: "udp4", reuseAddr: true });
+let n = 0;
+s.on("message", (m) => { n++; if (n === 1) console.log(m.toString()); });
+s.on("error", (e) => console.log("ERR " + e.message));
+s.bind(47821, "0.0.0.0", () => {
+  try { s.addMembership("239.255.77.77"); } catch (e) { console.log("join-fail " + e.message); }
+  setTimeout(() => { console.log("beacons=" + n); s.close(); process.exit(0); }, 7000);
+});
+'@
+Set-Content "$env:TEMP\sniff.js" $js -Encoding UTF8
+node "$env:TEMP\sniff.js"
+```
+
+`beacons=0` 说明问题在本机广播或网卡，不在配对。
+
+---
+
+## 4. 验收（三个可判定结果）
+
+- [ ] 两端面板的对方状态是「在线」，`trust.json` 里出现对方 `deviceId`。
+- [ ] 点一次「立即同步」，面板里各同步集的「文件数」不再全是 0。
+- [ ] 端到端测试：在 A 新建一个工作区（或改一个设置项），等 15 秒，B 上出现。
+
+端口连通性（端口用对方面板上的当前值）：
+
+```powershell
+Test-NetConnection -ComputerName 192.168.1.80 -Port <A当前TCP端口>
+```
+
+期望 `TcpTestSucceeded : True`。这一步失败通常就是第 2 步的防火墙规则没加。
+
+---
+
+## 5. 已知行为（不是故障）
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| 正在聊的会话在另一端没更新 | 本机打开中的会话一律延后，避免写入序号冲突 | 关掉该会话或重启 DSH 后再看 |
+| 改了配置/模型设置，另一端没变 | 配置文件被运行中的 DSH 以内存态回写 | 等一轮同步后再重启 DSH |
+| 某个文件一直不传 | 单文件上限 48MB | 日志里会有 `too-large` |
+| 某插件在另一台没生效 | `node_modules` 里的原生二进制不传 | 在目标机执行一次依赖安装 |
+| 两端都改了同一文件 | 按修改时间新者胜；会话则存冲突副本 | 面板「冲突副本」里看，需要人工合并 |
+| 对方标成「非同账号设备」 | 拿不到账号 ID，分组退化为本机随机组 | 忽略，配对照常 |
+| 手动地址失效 | 监听端口随机，重启就变 | 重新看日志端口，或依赖自动发现 |
+| 面板能看到对方、配对却连不上 | 入站防火墙没放行 | 做第 2 步，按程序放行 |
+| 加了 Windows 规则仍然连不通 | 腾讯电脑管家等第三方网络防护在拦 | 在安全管理软件里把 DeepSeek Harness.exe 加入信任 |
+| 删除没同步过去 | 删除传播有四个前置条件 | 面板「冲突副本」看 `delete` 提示 |
+
+---
+
+## 6. 回滚 / 卸载
+
+```powershell
+$p = "$env:USERPROFILE\.dsh\profiles\desktop\package.json"
+Copy-Item $p "$p.bak-before-uninstall"
+# 手工删掉 dependencies 与 dsh.profile.bundles 里的 dsh-plugin-dsh-sync
+Remove-Item -Recurse -Force "$env:USERPROFILE\.dsh\dsh-sync"
+# 重启 DSH
+```
+
+---
+
+## 7. 本机（第一台）当前实测状态
+
+| 项目 | 值 |
+|---|---|
+| 设备名 | DESKTOP-QE51K9H |
+| deviceId | 6051807ec27d22f09ed0f4965b418938 |
+| 局域网地址 | 192.168.1.80 |
+| TCP 同步端口 | 50744（重启会变） |
+| UDP 发现端口 | 47821 |
+| 运行状态 | enabled=true, running=true |
+| 发现广播 | 正常，7 秒内抓到 4 个 beacon |
+| 入站防火墙规则 | 缺失（无任何 DSH 规则，入站默认拒绝） |
+| 活动网卡网络类型 | Private（`-Profile Private` 有效） |
+| 第三方安全软件 | 腾讯电脑管家（RTP 服务运行中，可能二次拦截） |
+| 已配对设备 | 无 |
+| 分组 | local-6b12cdd075abe188（accountId 为空，回退本机组） |
+
+---
+
+## 8. 本机双实例实测（四套共 39 项，全过）
+
+在不动真实数据的前提下，用两个隔离实例（各自的 home、各自端口、关掉发现或独立发现端口）跑完整条链路。
+
+```powershell
+node .\dsh-sync-verify-all.mjs   # 一次跑完 39 项（推荐）
+
+# 也可单独跑某一套：
+# node .\dsh-sync-e2e.mjs    基线链路 9 项
+# node .\dsh-sync-e2e2.mjs   会话与工作区 12 项
+# node .\dsh-sync-e2e3.mjs   凭据与模型块 9 项
+# node .\dsh-sync-e2e4.mjs   真实发现与配对 9 项
+```
+
+| 检查项 | 结果 |
+|---|---|
+| 两端 SAS 一致 | 通过（每次随机 6 位，如 646150 / 646150） |
+| 信任库写入对端 | 通过 |
+| 新文件被拉到对端 | 通过，内容逐字节一致 |
+| 对端改动反向拉回 | 通过 |
+| 删除传播 | 通过 |
+| 未配对设备 | 被拒：`peer does not trust this device yet` |
+| 会话：尾部追加合并 | 通过，只增加尾部字节，不是整份重写 |
+| 会话分叉：本机文件不动 | 通过，本机内容一个字节不改 |
+| 会话分叉：对端版本落盘 | 通过，存到 `sessions/<项目>/<会话>/conflicts/` |
+| 工作区：workspaceIds 并集 | 通过 |
+| 工作区：归档 / 置顶只留本机 | 通过（刻意不同步） |
+| 凭据：只并入 *API_KEY 条目 | 通过，TOKEN 类条目不跨机 |
+| 模型块：只合并白名单块 | 通过，机器地址逐字节不变 |
+| 发现：两个进程在真实网卡上互相看见 | 通过，192.168.1.80 上双向可见 |
+| 配对：面板按钮背后的 pairStart/pairConfirm | 通过，6 位码一致、角色锁定 |
+| 同步：用发现到的地址拉取 | 通过，文件落地 |
+
+### 产物与脚本本身的验收
+
+除 39 项引擎检查，还有一条闸检查交付文件本身（字节数、行数、编码与 BOM、关键内容是否在）：
+
+```powershell
+node .\dsh-sync-acceptance.mjs             # 7 项产物
+node .\dsh-sync-acceptance.mjs --self-test # 证明它会 fail
+```
+
+`--self-test` 会故意加一个不存在的产物，确认闸把它判成 fail；输出「闸有效（会 fail）」才说明这条闸可信。
+
+### 两条会影响判断的时序规则
+
+1. 文件改完要等约 2 秒才会被索引收录（`stableAfterMs`）。2 秒内改的文件，这一轮看不到，下一轮才有。
+2. 删除传播要求对端有一条与墓碑内容一致的水位。对方在删除前没同步过一次相同内容，就不会跟着删，只保留旧文件。修改永远优先于删除。
+
+### 会话分叉时你会看到什么
+
+两端各自往同一个会话写过内容时，本机文件保持原样，对端那一版会被存成：
+
+```text
+sessions/<项目>/<会话>/conflicts/session.v*.jsonl.zstd.<设备前8位>.<时间>
+```
+
+面板里同时出现一条冲突条目。合并要人工做，插件不会替你选。

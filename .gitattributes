@@ -1,0 +1,4 @@
+# dsh-sync-check.ps1 必须保持原字节：UTF-8 BOM + CRLF，PS 5.1 依赖 BOM 解码中文
+*.ps1 -text
+*.mjs text eol=lf
+*.md text eol=lf
