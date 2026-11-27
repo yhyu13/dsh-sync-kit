@@ -10,7 +10,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const selfTest = process.argv.includes('--self-test')
 
 const specs = [
-  { id: 'A1', file: 'dsh-sync-peer-setup.md', kind: 'md', mustContain: ['## 2. 放行防火墙', '## 8. 本机双实例实测', 'dsh-sync-verify-all.mjs', '39 项'] },
+  { id: 'A1', file: 'dsh-sync-peer-setup.md', kind: 'md', mustContain: ['## 2. 放行防火墙', '## 8. 本机双实例实测', '## 9. 远程 / VPN', 'dsh-sync-verify-all.mjs', '39 项'] },
   { id: 'A2', file: 'dsh-sync-check.ps1', kind: 'ps1-bom', mustContain: ['New-NetFirewallRule', 'sync server listening on', 'deviceId'] },
   { id: 'A3', file: 'dsh-sync-e2e.mjs', kind: 'mjs', mustContain: ['process.exit', 'passed'] },
   { id: 'A4', file: 'dsh-sync-e2e2.mjs', kind: 'mjs', mustContain: ['process.exit', 'passed'] },
