@@ -17,32 +17,38 @@
 
 ## 1. 在第二台机器安装插件
 
-任选一条路线，装完都要重启 DSH。
+任选一条路线，装完都要重启 DSH。两种路线装的是同一个包 `0.10.25`，区别只是包从哪来。
 
-### 路线 A：应用内插件管理器（推荐）
+### 路线 A：用克隆里的插件副本（推荐，不联网）
+
+仓库里的 `plugin/` 就是 `dsh-plugin-dsh-sync@0.10.25` 的完整副本（58 个文件，纯 JS，无依赖）。先确认副本没坏，再装：
+
+```powershell
+node .\dsh-sync-verify-plugin.mjs
+# 期望：58/58 个文件哈希一致，插件版本 0.10.25
+```
+
+然后指向克隆里的 `plugin` 目录安装：
 
 ```text
-plugin_manager install_bundle target=<插件包解压后的绝对路径>\dsh-sync
+plugin_manager install_bundle target=<克隆目录的绝对路径>\plugin
 ```
 
-或打开「设置 → 插件」，在插件市场里找 `dsh-sync` 安装。
+或打开「设置 → 插件」，用插件管理器的「从本地目录安装」选到 `plugin`。
 
-### 路线 B：npm 包 + 自带安装脚本
+### 路线 B：上游一键安装（需要联网，装的是最新版而不是 0.10.25）
+
+插件作者提供的官方脚本，会拉最新 Release 并执行其中的 `install.ps1`：
 
 ```powershell
-npm pack dsh-plugin-dsh-sync@0.10.25
-tar -xf dsh-plugin-dsh-sync-0.10.25.tgz
-cd package
-powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://yarxvi.github.io/dsh-plugin-dsh-sync/bootstrap.ps1 | iex"
 ```
 
-> 本机没有安装 PowerShell 7，`pwsh` 命令不存在。插件 README 里写的是 `pwsh`，在你这台机器上直接跑会报「无法将 pwsh 项识别为 cmdlet」。用系统自带的 Windows PowerShell 5.1（`powershell`）。
+> 本机没有 PowerShell 7，`pwsh` 命令不存在。插件 README 里写的是 `pwsh`，在你这台机器上直接跑会报「无法将 pwsh 项识别为 cmdlet」。用系统自带的 Windows PowerShell 5.1（`powershell`）。
 
-包内没有 `install.ps1` 时改用：
+### 不要用 npm tarball 找 install.ps1
 
-```powershell
-node scripts\install-profile.mjs --profile desktop
-```
+`npm pack dsh-plugin-dsh-sync@0.10.25` 解出来的包里没有 `install.ps1`，也没有 `scripts\install-profile.mjs`——它的安装入口是 `bootstrap.ps1` 加 Release 压缩包里的脚本。想固定版本就用路线 A。
 
 ### 安装成功的判据（三条都要满足）
 
@@ -258,14 +264,15 @@ node .\dsh-sync-verify-all.mjs
 
 ### 产物与脚本本身的验收
 
-除 39 项引擎检查，还有一条闸检查交付文件本身（字节数、行数、编码与 BOM、关键内容是否在）：
+除 39 项引擎检查，还有两道闸检查交付物本身：
 
 ```powershell
-node .\dsh-sync-acceptance.mjs             # 7 项产物
+node .\dsh-sync-verify-plugin.mjs          # 插件副本 58 个文件逐个 SHA-256 对清单
+node .\dsh-sync-acceptance.mjs             # 8 项产物（字节数、行数、编码与 BOM、关键内容、插件版本）
 node .\dsh-sync-acceptance.mjs --self-test # 证明它会 fail
 ```
 
-`--self-test` 会故意加一个不存在的产物，确认闸把它判成 fail；输出「闸有效（会 fail）」才说明这条闸可信。
+`--self-test` 会故意加一个不存在的产物，确认闸把它判成 fail；输出「闸有效（会 fail）」才说明这条闸可信。插件闸不需要自检用例，因为它逐文件核哈希，任何一处改动都会让对应文件报「哈希不符」。
 
 ### 两条会影响判断的时序规则
 

@@ -17,6 +17,7 @@ const specs = [
   { id: 'A5', file: 'dsh-sync-e2e3.mjs', kind: 'mjs', mustContain: ['process.exit', 'passed'] },
   { id: 'A6', file: 'dsh-sync-e2e4.mjs', kind: 'mjs', mustContain: ['process.exit', 'passed'] },
   { id: 'A7', file: 'dsh-sync-verify-all.mjs', kind: 'mjs', mustContain: ['合计', 'passed'] },
+  { id: 'A8', file: 'plugin/package.json', kind: 'json', version: '0.10.25', mustContain: ['"name": "dsh-plugin-dsh-sync"'] },
 ]
 
 // 自检模式：追加一个必然不存在的产物，验证闸会报 fail。
@@ -53,6 +54,18 @@ for (const spec of specs) {
 
   for (const needle of spec.mustContain) {
     if (!text.includes(needle)) problems.push(`缺少关键内容: ${needle}`)
+  }
+
+  // json 类：清单里的版本号必须与 vendored 插件实际版本一致，防止副本漂移。
+  if (spec.kind === 'json') {
+    try {
+      const parsed = JSON.parse(text)
+      if (spec.version && parsed.version !== spec.version) {
+        problems.push(`版本不符: 期望 ${spec.version}，实际 ${parsed.version}`)
+      }
+    } catch {
+      problems.push('JSON 解析失败')
+    }
   }
 
   const status = problems.length === 0 ? 'pass' : 'fail'

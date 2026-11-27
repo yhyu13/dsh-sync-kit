@@ -1,9 +1,9 @@
 # dsh-sync-kit
 
-DSH 双机同步的最小交付包：第二台机器 `git clone` 一次，就能拿到安装 / 放行 / 配对清单和两条可判定验收闸，不用手工拷文件。
+DSH 双机同步的最小交付包：第二台机器 `git clone` 一次，就能拿到安装 / 放行 / 配对清单、插件本体和三道可判定验收闸，不用手工拷文件。
 
-- 插件口径：`dsh-plugin-dsh-sync` **0.10.25**（npm 上的精确版本，上游仓库 `YarXVI/dsh-plugin-dsh-sync`，MIT）。
-- 本仓库不复制插件源码，只记录安装路径与验收方式；源码与版本以 npm 包为准。
+- 插件口径：`dsh-plugin-dsh-sync` **0.10.25**，完整副本在 `plugin/`（上游 `YarXVI/dsh-plugin-dsh-sync`，MIT，见 `NOTICE.md`），所以第二台不联网也能装。
+- `plugin/` 不手改；58 个文件的 SHA-256 记在 `plugin-manifest.sha256`，用 `node dsh-sync-verify-plugin.mjs` 校验。
 - 本仓库为 **私有**：`dsh-sync-peer-setup.md` 第 7 节含第一台机器的设备名、`deviceId`、局域网地址。
 
 ## 在第二台机器上开始
@@ -32,19 +32,24 @@ notepad .\dsh-sync-peer-setup.md
 | `dsh-sync-e2e3.mjs` | 凭据与模型块：只并 `*API_KEY`、只并白名单块（9 项） | 同上 |
 | `dsh-sync-e2e4.mjs` | 真实发现与配对：两进程在同一网卡互相看见、6 位码一致、用发现地址同步（9 项） | 面板「配对」按钮背后的链路 |
 | `dsh-sync-verify-all.mjs` | 一次跑完上面四套，汇总 39 项；缺文件或失败即非零退出 | 装完插件后的总验收 |
-| `dsh-sync-acceptance.mjs` | 产物闸：字节数、行数、编码/BOM、关键内容 | 改过本仓库文件后跑 |
+| `dsh-sync-acceptance.mjs` | 产物闸：字节数、行数、编码/BOM、关键内容、插件版本 | 改过本仓库文件后跑 |
+| `dsh-sync-verify-plugin.mjs` | 插件副本闸：58 个文件逐个 SHA-256 对清单，版本对 `0.10.25` | 拿到克隆后先跑；升级插件后用 `--write` 重生成清单 |
+| `plugin/` | `dsh-plugin-dsh-sync@0.10.25` 原样副本，含 `LICENSE` | 离线安装的来源 |
+| `plugin-manifest.sha256` | 上面那份副本的逐文件指纹 | 只由校验脚本读写 |
+| `NOTICE.md` | 第三方归属、许可证、升级约束 | 升级插件前读一遍 |
 
-## 两条闸（都不需要第二台机器）
+## 三道闸（都不需要第二台机器）
 
-顺序有要求：**先按第 1 节装好插件并重启 DSH，再跑测试**。四套测试直接加载 `~/.dsh/profiles/desktop/node_modules/dsh-plugin-dsh-sync` 里的源码；没装插件时 `verify-all` 会直接报「找不到插件源码」并以 `2` 退出，不会假装跑过。
+顺序有要求：**先按第 1 节装好插件并重启 DSH，再跑引擎测试**。四套测试直接加载 `~/.dsh/profiles/desktop/node_modules/dsh-plugin-dsh-sync` 里的源码；没装插件时 `verify-all` 会直接报「找不到插件源码」并以 `2` 退出，不会假装跑过。
 
 ```powershell
+node .\dsh-sync-verify-plugin.mjs          # 期望：58/58 个文件哈希一致，插件版本 0.10.25；exit 0
 node .\dsh-sync-verify-all.mjs             # 期望：合计 39/39 passed，全部通过；exit 0
-node .\dsh-sync-acceptance.mjs             # 期望：结果：7/7 项通过；exit 0
+node .\dsh-sync-acceptance.mjs             # 期望：结果：8/8 项通过；exit 0
 node .\dsh-sync-acceptance.mjs --self-test # 期望：闸有效（会 fail）；exit 0
 ```
 
-三条都返回 `0` 才算这套交付本身没问题。第二条闸的 `--self-test` 会故意塞一个不存在的产物，用来证明它真的会判 fail，而不是永远打印通过。
+四条都返回 `0` 才算这套交付本身没问题。产物闸的 `--self-test` 会故意塞一个不存在的产物，插件闸对每次改动逐文件核哈希，两者都在证明「闸会 fail」，而不是永远打印通过。
 
 插件不在默认位置（换了 profile 或装在别处）时，先指路再跑：
 
@@ -67,11 +72,12 @@ node .\dsh-sync-verify-all.mjs                  # 首行会打印实际加载的
 
 ## 不含什么
 
-- 不含插件源码或 tarball。插件以 npm 精确版本安装，避免仓库里放一份会过期的副本；需要离线分发时在任一有网机器执行 `npm pack dsh-plugin-dsh-sync@0.10.25` 拿 tgz。
 - 不含第一台机器的证书、密钥或 `trust.json`。配对必须在两端现场生成，复制过去无效。
 - 不含自动改 `package.json` 的安装器。安装走插件自带流程，减一层自己写的脚本，少一个出错点。
+- 不含 `plugin/` 的依赖安装（这份包是纯 JS，没有原生依赖，复制即可用）。
 
 ## 维护约定
 
-- 插件升级后要同步三处：本文件与主文档里的版本号、`dsh-sync-acceptance.mjs` 的 A1 断言、实测状态表的端口/状态。
+- 插件升级后要同步四处：`plugin/` 副本、`plugin-manifest.sha256`（`node dsh-sync-verify-plugin.mjs --write`）、`dsh-sync-acceptance.mjs` 里 A8 的版本断言、本文件与主文档里的版本号。
 - 改完任何文件先跑 `dsh-sync-acceptance.mjs`，它会拦住编码损坏（`dsh-sync-check.ps1` 必须是 UTF-8 **带 BOM**，否则 PS 5.1 按 GBK 解码中文会语法报错）。
+- 改完 `plugin/` 一定跑 `dsh-sync-verify-plugin.mjs`：副本与清单不一致时它 exit 1，避免把改过的插件当官方版本发出去。
