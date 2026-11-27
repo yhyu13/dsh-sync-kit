@@ -51,13 +51,22 @@ node .\dsh-sync-acceptance.mjs --self-test # 期望：闸有效（会 fail）；
 
 四条都返回 `0` 才算这套交付本身没问题。产物闸的 `--self-test` 会故意塞一个不存在的产物，插件闸对每次改动逐文件核哈希，两者都在证明「闸会 fail」，而不是永远打印通过。
 
-插件不在默认位置（换了 profile 或装在别处）时，先指路再跑：
+插件不在默认位置（换了 profile 或装在别处）时，先指路再跑。`DSH_SYNC_PKG` 指包根目录或它的 `src` 目录都可以：
 
 ```powershell
-$env:DSH_PROFILE = 'desktop'                    # 或
+$env:DSH_PROFILE = 'desktop'                       # 或
 $env:DSH_SYNC_PKG = 'D:\path\to\dsh-plugin-dsh-sync'
-node .\dsh-sync-verify-all.mjs                  # 首行会打印实际加载的「插件源码」路径
+node .\dsh-sync-verify-all.mjs                     # 首行会打印实际加载的「插件源码」路径
 ```
+
+仓库自带的副本也能直接拿来跑这 39 项，不必先装：
+
+```powershell
+$env:DSH_SYNC_PKG = '.\plugin'
+node .\dsh-sync-verify-all.mjs                     # 首行显示加载的是克隆里的 plugin\src
+```
+
+三种指法（默认安装位置、包根目录、`src` 目录）都在交付前跑过，均为 39/39。
 
 > 这些测试都在临时目录里自建隔离实例（各自的 home、各自的端口），不读写 `%USERPROFILE%\.dsh` 下的真实数据，跑测试不会影响正在用的 DSH。
 

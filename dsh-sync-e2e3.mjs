@@ -1,12 +1,14 @@
 // 三轮双实例测试：凭据合并（只通 *API_KEY）、cordis.patch.yml 模型块合并（非白名单块逐字节不动）。
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
 const { homedir } = await import('node:os')
 const { pathToFileURL } = await import('node:url')
 // 插件安装位置按当前用户解析，可用 DSH_SYNC_PKG / DSH_PROFILE 覆盖，避免写死某台机器的绝对路径。
-const PKG_DIR = process.env.DSH_SYNC_PKG || join(homedir(), '.dsh', 'profiles', process.env.DSH_PROFILE || 'desktop', 'node_modules', 'dsh-plugin-dsh-sync', 'src')
+// DSH_SYNC_PKG 指包根目录或它的 src 目录都可以，两种写法都能跑。
+const PKG_ROOT = process.env.DSH_SYNC_PKG || join(homedir(), '.dsh', 'profiles', process.env.DSH_PROFILE || 'desktop', 'node_modules', 'dsh-plugin-dsh-sync')
+const PKG_DIR = existsSync(join(PKG_ROOT, 'src')) ? join(PKG_ROOT, 'src') : PKG_ROOT
 const PKG = pathToFileURL(PKG_DIR).href.replace(/\/?$/, '/')
 const { SyncEngine } = await import(PKG + 'engine.js')
 const { Identity } = await import(PKG + 'identity.js')

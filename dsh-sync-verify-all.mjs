@@ -8,15 +8,16 @@ import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
-// 四套测试都直接加载已安装的插件源码。先装插件再跑，否则会连报四行模块找不到。
-// 装在非默认位置时用 DSH_SYNC_PKG 指过去，或设 DSH_PROFILE 换 profile。
-const pkgDir =
+// 四套测试都直接加载插件源码。先装插件再跑，否则会连报四行模块找不到。
+// DSH_SYNC_PKG 指包根目录或它的 src 目录都可以；不设则按 profile 的 node_modules 位置解析。
+const pkgRoot =
   process.env.DSH_SYNC_PKG ||
   join(homedir(), '.dsh', 'profiles', process.env.DSH_PROFILE || 'desktop', 'node_modules', 'dsh-plugin-dsh-sync')
-if (!existsSync(pkgDir)) {
-  console.error(`找不到插件源码：${pkgDir}`)
+const pkgDir = existsSync(join(pkgRoot, 'src')) ? join(pkgRoot, 'src') : pkgRoot
+if (!existsSync(join(pkgDir, 'engine.js'))) {
+  console.error(`找不到插件源码：${join(pkgDir, 'engine.js')}`)
   console.error('先按 dsh-sync-peer-setup.md 第 1 节装好插件，再重启 DSH 跑这条命令。')
-  console.error('装在别处时：$env:DSH_SYNC_PKG="<插件包绝对路径>"; node .\\dsh-sync-verify-all.mjs')
+  console.error('用克隆里的副本时：$env:DSH_SYNC_PKG="<克隆目录>\\plugin"; node .\\dsh-sync-verify-all.mjs')
   process.exit(2)
 }
 
