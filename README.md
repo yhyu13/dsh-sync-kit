@@ -8,11 +8,16 @@ DSH 双机同步的最小交付包：第二台机器 `git clone` 一次，就能
 
 ## 在第二台机器上开始
 
+仓库是私有的，第二台要先在同一个 GitHub 账号下登录，否则 `clone` 会 404（不是网址写错）：
+
 ```powershell
-git clone <本仓库地址> dsh-sync-kit
+gh auth login --hostname github.com --git-protocol https   # 用 yhyu13 账号登录一次
+gh repo clone yhyu13/dsh-sync-kit
 cd dsh-sync-kit
 notepad .\dsh-sync-peer-setup.md
 ```
+
+不想在第二台登录时，两条路：给这台机器配一个只读 deploy key（仓库 Settings → Deploy keys），或者把仓库转公开——转公开前必须先删掉 `dsh-sync-peer-setup.md` 第 7 节的设备名、`deviceId`、局域网地址。
 
 然后照文档顺序做四件事：装插件（第 1 节）→ 跑自检（第 1.5 节）→ 放行防火墙（第 2 节）→ 配对（第 3 节）。每一步都有可判定的期望输出，照抄即可。
 
