@@ -19,7 +19,7 @@ const specs = [
   { id: 'A7', file: 'dsh-sync-verify-all.mjs', kind: 'mjs', mustContain: ['合计', 'passed'] },
   { id: 'A8', file: 'plugin/package.json', kind: 'json', version: '0.10.25', mustContain: ['"name": "dsh-plugin-dsh-sync"'] },
   { id: 'A9', file: 'dsh-sync-machine.mjs', kind: 'mjs', mustContain: ['set-sets', 'machines', 'planUpdate', 'discoverPanel'] },
-  { id: 'A10', file: 'dsh-sync-machine.test.mjs', kind: 'mjs', mustContain: ['node:test', 'planUpdate', 'discoverPanel'] },
+  { id: 'A10', file: 'dsh-sync-machine.test.mjs', kind: 'mjs', mustContain: ['node:test', 'planUpdate', 'discoverPanel', 'captureLive'] },
   { id: 'A11', file: 'machines/README.md', kind: 'md', mustContain: ['machines/<machine>.json', 'pluginVersion', 'scope.sets'] },
   { id: 'A12', file: 'machines/desktop-qe51k9h.json', kind: 'json', mustContain: ['"deviceId"', '"scope"', '"pluginVersion"'] },
 ]

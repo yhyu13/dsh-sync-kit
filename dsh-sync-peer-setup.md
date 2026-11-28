@@ -271,7 +271,7 @@ node .\dsh-sync-verify-all.mjs
 ```powershell
 node .\dsh-sync-verify-plugin.mjs          # 插件副本 58 个文件逐个 SHA-256 对清单
 node .\dsh-sync-acceptance.mjs             # 12 项产物（字节数、行数、编码与 BOM、关键内容、插件版本、机器档案）
-node --test .\dsh-sync-machine.test.mjs    # 11 项 CLI 单元闸
+node --test .\dsh-sync-machine.test.mjs    # 13 项 CLI 单元闸
 node .\dsh-sync-acceptance.mjs --self-test # 证明它会 fail
 ```
 

@@ -22,7 +22,7 @@
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir, hostname } from 'node:os'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import readline from 'node:readline/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -52,6 +52,17 @@ export function nowIso() {
 export function dshHome(env = process.env) {
   const configured = String(env.DSH_HOME || '').trim()
   return configured ? resolve(configured) : join(homedir(), '.dsh')
+}
+
+/** 把绝对路径压成 `~/...`，档案进 git 时不泄漏用户名。 */
+export function portablePath(abs) {
+  const value = String(abs || '')
+  if (!value) return ''
+  if (value === '~' || value.startsWith('~/') || value.startsWith('~\\')) return value.replace(/\\/g, '/')
+  const home = homedir()
+  const rel = relative(home, value)
+  if (rel && !rel.startsWith('..') && !isAbsolute(rel)) return '~/' + rel.split(sep).join('/')
+  return value.replace(/\\/g, '/')
 }
 
 /** 档案里存 `~/.dsh/...`（不泄漏用户名），读回来时展开成绝对路径。 */
@@ -122,13 +133,51 @@ export function normalizeMachine(value) {
     label: String(value.label || slug),
     deviceId: String(value.deviceId || ''),
     profile: String(value.profile || 'desktop'),
-    pluginPath: String(value.pluginPath || ''),
+    pluginPath: portablePath(value.pluginPath),
     pluginVersion: String(value.pluginVersion || ''),
     role: value.role === 'sub' ? 'sub' : 'host',
     scope: { sets, items },
+    live: normalizeLive(value.live),
     notes: String(value.notes || ''),
     updatedAt: String(value.updatedAt || nowIso()),
   }
+}
+
+/** 面板设置快照：只记录、不驱动行为；null 表示还没捕获过。 */
+export function normalizeLive(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const cleanup = value.cleanup && typeof value.cleanup === 'object' && !Array.isArray(value.cleanup) ? value.cleanup : null
+  const retentionDays = Number(cleanup?.retentionDays)
+  return {
+    role: value.role === 'sub' ? 'sub' : 'host',
+    realtime: value.realtime === true,
+    cleanup: cleanup
+      ? {
+          enabled: cleanup.enabled !== false,
+          retentionDays: [0, 7, 30, 45, 90].includes(retentionDays) ? retentionDays : 7,
+          backups: cleanup.backups !== false,
+          backupDays: Number(cleanup.backupDays) || 45,
+          recycle: cleanup.recycle !== false,
+          recycleMax: Number(cleanup.recycleMax) || 100,
+        }
+      : null,
+  }
+}
+
+/** 把正在运行的面板设置抄进档案（不改面板）。 */
+export function captureLive(machine, state) {
+  const settings = state && state.settings
+  if (!settings) return normalizeMachine(machine)
+  return normalizeMachine({
+    ...machine,
+    role: settings.role === 'sub' ? 'sub' : 'host',
+    live: {
+      role: settings.role,
+      realtime: settings.realtime === true,
+      cleanup: settings.cleanup || null,
+    },
+    updatedAt: nowIso(),
+  })
 }
 
 export function loadMachine(slug, root = KIT_ROOT) {
@@ -406,6 +455,14 @@ async function cmdStatus(argv) {
   console.log(`设备：${state.device?.name}  角色：${state.settings?.role}  同步端口：${state.port}`)
   const enabled = state.sets.filter((set) => set.enabled).map((set) => set.id)
   console.log(`已选同步集：${enabled.join(',') || '(空)'}`)
+  const live = normalizeLive(state.settings)
+  if (profile?.live) {
+    const archived = profile.live
+    const same = JSON.stringify(archived) === JSON.stringify(live)
+    console.log(`档案设置：角色=${archived.role} 实时=${archived.realtime ? '开' : '关'} 清理=${archived.cleanup ? `${archived.cleanup.retentionDays}天` : '-'}${same ? '（与面板一致）' : '（与面板不同，跑 scope --capture 或重新选择）'}`)
+  } else {
+    console.log('档案设置：尚未捕获（跑 scope --capture）')
+  }
   console.log(`对端：${state.peers.length ? state.peers.map((peer) => `${peer.name}(${peer.role},${peer.online ? '在线' : '离线'})`).join('，') : '无'}`)
   return 0
 }
@@ -413,7 +470,7 @@ async function cmdStatus(argv) {
 async function cmdInit(argv) {
   const detected = detectThisMachine()
   const label = flagValue(argv, 'name', detected.label)
-  const machine = normalizeMachine({
+  let machine = normalizeMachine({
     ...detected,
     label,
     machine: slugify(flagValue(argv, 'machine', label)),
@@ -426,8 +483,16 @@ async function cmdInit(argv) {
     console.error(`已存在 machines/${machine.machine}.json；要覆盖请加 --force`)
     return 2
   }
-  if (machine.pluginPath) machine.pluginVersion = readPackageVersion(machine.pluginPath) || machine.pluginVersion
-  saveMachine(machine)
+  if (machine.pluginPath) machine.pluginVersion = readPackageVersion(expandHome(machine.pluginPath)) || machine.pluginVersion
+  let captured = machine
+  try {
+    const panel = await discoverPanel({ panelUrl: flagValue(argv, 'panel', '') || undefined })
+    captured = captureLive(machine, panel.state)
+  } catch {
+    // 面板没开也能建档；运行 scope --capture 再补设置快照。
+  }
+  saveMachine(captured)
+  machine = captured
   console.log(`已写入 machines/${machine.machine}.json`)
   console.log(`  设备：${machine.label}  deviceId：${machine.deviceId || '(未生成)'}`)
   console.log(`  插件：${machine.pluginVersion || '(未安装)'}  ${machine.pluginPath}`)
@@ -495,9 +560,10 @@ async function cmdScope(argv) {
   }
 
   if (capture) {
-    machine.scope = { sets: chosen, items: machine.scope.items }
-    machine.updatedAt = nowIso()
-    saveMachine(machine)
+    const next = captureLive(machine, state)
+    next.scope = { sets: chosen, items: machine.scope.items }
+    next.updatedAt = nowIso()
+    saveMachine(next)
     console.log(`已记录到 machines/${machine.machine}.json（未改插件）`)
     return 0
   }
@@ -640,10 +706,14 @@ async function cmdUpdate(argv) {
   const verifier = execFileSync(process.execPath, [join(KIT_ROOT, 'dsh-sync-verify-plugin.mjs')], { encoding: 'utf8', cwd: KIT_ROOT })
   console.log(verifier.trim())
 
-  machine.pluginPath = from
-  machine.pluginVersion = localVersion || machine.pluginVersion
-  machine.updatedAt = nowIso()
-  saveMachine(machine)
+  const nextPath = portablePath(from)
+  const nextVersion = localVersion || machine.pluginVersion
+  if (machine.pluginPath !== nextPath || machine.pluginVersion !== nextVersion) {
+    machine.pluginPath = nextPath
+    machine.pluginVersion = nextVersion
+    machine.updatedAt = nowIso()
+    saveMachine(machine)
+  }
 
   if (hasFlag(argv, 'apply-version') && vendoredVersion && localVersion && vendoredVersion !== localVersion) {
     for (const file of ['dsh-sync-acceptance.mjs', 'README.md', 'dsh-sync-peer-setup.md', 'NOTICE.md']) {
@@ -663,6 +733,10 @@ async function cmdUpdate(argv) {
   if (hasFlag(argv, 'commit')) {
     const paths = ['plugin', 'plugin-manifest.sha256', 'machines', 'dsh-sync-acceptance.mjs', 'README.md', 'dsh-sync-peer-setup.md', 'NOTICE.md'].filter((path) => existsSync(join(KIT_ROOT, path)))
     git(['add', ...paths])
+    if (!git(['diff', '--cached', '--name-only'])) {
+      console.log('没有可提交的改动（副本与清单都未变化）。')
+      return 0
+    }
     git(['commit', '-m', `chore(plugin): refresh vendored copy to ${localVersion} (${slug})`])
     console.log('已提交。')
     if (hasFlag(argv, 'push')) {

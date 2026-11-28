@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -16,8 +16,10 @@ import {
   normalizeMachine,
   parseItemsFlag,
   parseListeningPorts,
+  captureLive,
   parseSelection,
   planUpdate,
+  portablePath,
   probePanel,
   saveMachine,
   shouldCopy,
@@ -99,6 +101,28 @@ test('机器档案：写读回一致，坏字段被拒，多台机器各存各�
   assert.equal(bad.role, 'host')
   assert.deepEqual(bad.scope.sets, ['1', 'profile'])
   assert.deepEqual(bad.scope.items, {})
+})
+
+test('portablePath：家里目录压成 ~，已压缩的路径原样保留，家外路径只换斜杠', () => {
+  const home = homedir()
+  assert.equal(portablePath(join(home, '.dsh', 'x')), '~/.dsh/x')
+  assert.equal(portablePath('~/.dsh/x'), '~/.dsh/x')
+  assert.equal(portablePath('D:\\work\\p'), 'D:/work/p')
+  assert.equal(portablePath(''), '')
+})
+
+test('captureLive：把面板的角色/实时/清理抄进档案，不改范围', () => {
+  const machine = normalizeMachine({ machine: 'm1', role: 'host', scope: { sets: ['sessions'] } })
+  const next = captureLive(machine, {
+    settings: { role: 'sub', realtime: true, cleanup: { enabled: true, retentionDays: 30, backups: false, backupDays: 7, recycle: true, recycleMax: 50 } },
+  })
+  assert.equal(next.role, 'sub')
+  assert.equal(next.live.role, 'sub')
+  assert.equal(next.live.realtime, true)
+  assert.equal(next.live.cleanup.retentionDays, 30)
+  assert.equal(next.live.cleanup.backups, false)
+  assert.deepEqual(next.scope.sets, ['sessions'])
+  assert.equal(normalizeMachine({ machine: 'm2', live: { role: 'x', realtime: 1, cleanup: { retentionDays: 3 } } }).live.role, 'host')
 })
 
 test('copyPlugin：覆盖目标、跳过 node_modules 与 .git', () => {

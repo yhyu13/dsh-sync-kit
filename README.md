@@ -34,7 +34,7 @@ notepad .\dsh-sync-peer-setup.md
 | `dsh-sync-verify-all.mjs` | 一次跑完上面四套，汇总 39 项；缺文件或失败即非零退出 | 装完插件后的总验收 |
 | `dsh-sync-acceptance.mjs` | 产物闸：字节数、行数、编码/BOM、关键内容、插件版本 | 改过本仓库文件后跑 |
 | `dsh-sync-machine.mjs` | 每台机器的档案、同步范围选择、用本机安装更新 `plugin/` | 换机器、改同步范围、升级插件时 |
-| `dsh-sync-machine.test.mjs` | 上面这支 CLI 的单元闸：11 项纯函数与临时目录测试 | 改过 `dsh-sync-machine.mjs` 后跑 |
+| `dsh-sync-machine.test.mjs` | 上面这支 CLI 的单元闸：13 项纯函数与临时目录测试 | 改过 `dsh-sync-machine.mjs` 后跑 |
 | `machines/` | 一台机器一个 JSON，记录 deviceId、插件版本、同步范围 | 多台机器各自维护，互不覆盖 |
 | `dsh-sync-verify-plugin.mjs` | 插件副本闸：58 个文件逐个 SHA-256 对清单，版本对 `0.10.25` | 拿到克隆后先跑；升级插件后用 `update` 自动重生成清单 |
 | `plugin/` | `dsh-plugin-dsh-sync@0.10.25` 原样副本，含 `LICENSE` | 离线安装的来源 |
@@ -49,7 +49,7 @@ notepad .\dsh-sync-peer-setup.md
 node .\dsh-sync-verify-plugin.mjs          # 期望：58/58 个文件哈希一致，插件版本 0.10.25；exit 0
 node .\dsh-sync-verify-all.mjs             # 期望：合计 39/39 passed，全部通过；exit 0
 node .\dsh-sync-acceptance.mjs             # 期望：结果：12/12 项通过；exit 0
-node --test .\dsh-sync-machine.test.mjs    # 期望：11 项全过；exit 0
+node --test .\dsh-sync-machine.test.mjs    # 期望：13 项全过；exit 0
 node .\dsh-sync-acceptance.mjs --self-test # 期望：闸有效（会 fail）；exit 0
 ```
 

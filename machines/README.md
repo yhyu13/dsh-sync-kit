@@ -22,6 +22,7 @@
 | `role` | `host` 或 `sub`，对应第 9 节的方向选择 | `init --role` |
 | `scope.sets` | 这台机器要同步的集（`sessions`、`profile` 等） | `scope` |
 | `scope.items` | 集内按条目挑选的结果；空对象=整集 | `scope --items` |
+| `live` | 面板设置快照：角色、实时同步、清理策略；`null`=还没捕获 | `init` / `scope --capture` |
 | `notes` | 自由备注 | 手改 |
 
 ## 常用命令（在仓库根目录）
@@ -33,6 +34,8 @@ node .\dsh-sync-machine.mjs scope     # 交互选同步范围，写入正在运�
 node .\dsh-sync-machine.mjs scope --capture  # 只把面板当前状态记进档案，不改插件
 node .\dsh-sync-machine.mjs status    # 本机版本 + 面板状态 + 对端
 ```
+
+`update --commit` 在没有实质改动时会直接返回 0，不制造空提交。
 
 `scope` 会把选择同时写到两处：本机运行中的插件（`set-sets`，立即生效）和本档案（下次回车默认就是这套）。它不会修改 `plugin/`，也不会提交 git。
 
