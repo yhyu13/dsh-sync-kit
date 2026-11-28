@@ -270,7 +270,8 @@ node .\dsh-sync-verify-all.mjs
 
 ```powershell
 node .\dsh-sync-verify-plugin.mjs          # 插件副本 58 个文件逐个 SHA-256 对清单
-node .\dsh-sync-acceptance.mjs             # 8 项产物（字节数、行数、编码与 BOM、关键内容、插件版本）
+node .\dsh-sync-acceptance.mjs             # 12 项产物（字节数、行数、编码与 BOM、关键内容、插件版本、机器档案）
+node --test .\dsh-sync-machine.test.mjs    # 11 项 CLI 单元闸
 node .\dsh-sync-acceptance.mjs --self-test # 证明它会 fail
 ```
 
@@ -349,3 +350,84 @@ Get-NetConnectionProfile | Select-Object Name,InterfaceAlias,NetworkCategory
 ### 9.6 Tailscale 这类组网工具
 
 两边都能装时它最省事：装好后用 `tailscale ip -4` 拿到 `100.x` 地址，按 9.3 手动添加。发现仍是关的（组播不过隧道），但 TCP 能通。本机当前 Tailscale 状态是 `NoState`（未登录），要先 `tailscale up` 并用同一账号登录。对方如果装不了或登录不了，退回 9.3 的隧道方案。
+
+## 10. 每台机器一份设置、选同步范围、把本机更新写回仓库
+
+`git clone` 只解决「代码到手」，不解决「这台机器和那台机器设置不同」。第 10 节把三件事分开：
+
+| 要解决的问题 | 存哪 | 会不会进 git |
+|---|---|---|
+| 这台机器同步哪些集/条目 | `~/.dsh/dsh-sync/sync-settings.json`（运行中的插件读写） | 不会 |
+| 这台机器装的是哪版插件、谁更新的 | `machines/<机器名>.json` | 会，一台机器一个文件 |
+| 仓库里的 `plugin/` 是不是最新 | `plugin/` + `plugin-manifest.sha256` | 会，由 `update` 更新 |
+
+### 10.1 建立本机档案（每台机器各做一次）
+
+```powershell
+node .\dsh-sync-machine.mjs init
+# 期望：已写入 machines\<机器名>.json，并打印 deviceId 与本机插件版本
+node .\dsh-sync-machine.mjs list
+# 期望：列出所有机器；每行一个文件，重名会拒绝，加 --force 才覆盖
+```
+
+`deviceId` 直接取自 `~/.dsh/dsh-sync/device.json`，和配对用的是同一个；`pluginPath` 存成 `~/.dsh/...`，不把用户名写进仓库。
+
+### 10.2 选同步范围（会问你）
+
+```powershell
+node .\dsh-sync-machine.mjs scope
+# 打印带 [x] 的集列表，等你输入编号：1,3 / all / none / 回车保持
+# 随后可再输入一个集合 id，按条目挑选（例如只同步某几个项目）
+```
+
+非交互环境用参数，结果一样：
+
+```powershell
+node .\dsh-sync-machine.mjs scope --sets sessions,workspace,profile --yes
+node .\dsh-sync-machine.mjs scope --sets profile --items profile=plugins/dsh-plugin-dsh-sync --yes
+```
+
+验收：命令结束会打印「已应用：...」，并且 `node .\dsh-sync-machine.mjs status` 的「已选同步集」与之一致。选择立即写进运行中的插件（面板 `set-sets`），不用重启 DSH。
+
+`modules` 依赖 `profile`：只选 `modules` 不选 `profile` 时插件会自动去掉 `modules`，这是引擎的保护，不是 bug。
+
+### 10.3 选对端与方向（会问你）
+
+```powershell
+node .\dsh-sync-machine.mjs sync
+# 列出对端 -> 选编号 -> 按角色建议 push/pull -> 先预演文件清单 -> 确认后执行
+```
+
+非交互：`--peer <名字或 deviceId 前 8 位> --direction pull --yes`。先跑不带 `--yes` 的一次，确认预演清单是你要的方向，再执行。
+
+### 10.4 把本机安装更新回仓库（「更新 git 到本机最新」）
+
+```powershell
+node .\dsh-sync-machine.mjs update
+# 打印：来源 / 本机版本 / 仓库版本 / 计划（copy、skip 或 block）
+```
+
+规则（都有测试）：
+
+- 本机比仓库新 → 覆盖 `plugin/`，重生成清单，把版本写进本机档案。
+- 版本相同 → `skip`，不加 `--force` 不会制造空 diff。
+- 本机比仓库旧，或另一台机器档案里记着更高版本 → `block`，并列出是哪台机器领先。
+- 确认要回退才加 `--force`；确认要提交再 `--commit`，要推送加 `--push`。
+
+```powershell
+node .\dsh-sync-machine.mjs update --commit --push
+# 提交信息：chore(plugin): refresh vendored copy to <版本> (<机器名>)
+```
+
+版本号变了还要同步文档里的断言时加 `--apply-version`；它会改 `dsh-sync-acceptance.mjs`、`README.md`、本节文档与 `NOTICE.md` 里的旧版本号，改完仍要跑三道闸。
+
+### 10.5 从远端拿最新
+
+```powershell
+node .\dsh-sync-machine.mjs pull
+# git pull --ff-only，然后自动跑插件副本闸；快进不了会直接报错，不产生合并提交
+```
+
+### 10.6 换机器的完整顺序
+
+新机器：`clone` → 装插件并重启 → `init` → `scope` → 配对 → `sync`。旧机器不需要改任何文件；`machines/` 下两台机器各一个 JSON，`git pull` 不会互相覆盖。只有当两台机器装了不同插件版本时，`update` 才会拦下来让你决定谁作为基准。

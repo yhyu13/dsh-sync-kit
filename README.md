@@ -33,7 +33,10 @@ notepad .\dsh-sync-peer-setup.md
 | `dsh-sync-e2e4.mjs` | 真实发现与配对：两进程在同一网卡互相看见、6 位码一致、用发现地址同步（9 项） | 面板「配对」按钮背后的链路 |
 | `dsh-sync-verify-all.mjs` | 一次跑完上面四套，汇总 39 项；缺文件或失败即非零退出 | 装完插件后的总验收 |
 | `dsh-sync-acceptance.mjs` | 产物闸：字节数、行数、编码/BOM、关键内容、插件版本 | 改过本仓库文件后跑 |
-| `dsh-sync-verify-plugin.mjs` | 插件副本闸：58 个文件逐个 SHA-256 对清单，版本对 `0.10.25` | 拿到克隆后先跑；升级插件后用 `--write` 重生成清单 |
+| `dsh-sync-machine.mjs` | 每台机器的档案、同步范围选择、用本机安装更新 `plugin/` | 换机器、改同步范围、升级插件时 |
+| `dsh-sync-machine.test.mjs` | 上面这支 CLI 的单元闸：11 项纯函数与临时目录测试 | 改过 `dsh-sync-machine.mjs` 后跑 |
+| `machines/` | 一台机器一个 JSON，记录 deviceId、插件版本、同步范围 | 多台机器各自维护，互不覆盖 |
+| `dsh-sync-verify-plugin.mjs` | 插件副本闸：58 个文件逐个 SHA-256 对清单，版本对 `0.10.25` | 拿到克隆后先跑；升级插件后用 `update` 自动重生成清单 |
 | `plugin/` | `dsh-plugin-dsh-sync@0.10.25` 原样副本，含 `LICENSE` | 离线安装的来源 |
 | `plugin-manifest.sha256` | 上面那份副本的逐文件指纹 | 只由校验脚本读写 |
 | `NOTICE.md` | 第三方归属、许可证、升级约束 | 升级插件前读一遍 |
@@ -45,7 +48,8 @@ notepad .\dsh-sync-peer-setup.md
 ```powershell
 node .\dsh-sync-verify-plugin.mjs          # 期望：58/58 个文件哈希一致，插件版本 0.10.25；exit 0
 node .\dsh-sync-verify-all.mjs             # 期望：合计 39/39 passed，全部通过；exit 0
-node .\dsh-sync-acceptance.mjs             # 期望：结果：8/8 项通过；exit 0
+node .\dsh-sync-acceptance.mjs             # 期望：结果：12/12 项通过；exit 0
+node --test .\dsh-sync-machine.test.mjs    # 期望：11 项全过；exit 0
 node .\dsh-sync-acceptance.mjs --self-test # 期望：闸有效（会 fail）；exit 0
 ```
 
@@ -85,8 +89,24 @@ node .\dsh-sync-verify-all.mjs                     # 首行显示加载的是克
 - 不含自动改 `package.json` 的安装器。安装走插件自带流程，减一层自己写的脚本，少一个出错点。
 - 不含 `plugin/` 的依赖安装（这份包是纯 JS，没有原生依赖，复制即可用）。
 
+## 换机器、改范围、升级插件
+
+这三件事都收在 `dsh-sync-machine.mjs` 里，不需要手改文件：
+
+```powershell
+node .\dsh-sync-machine.mjs init      # 建立本机档案 machines\<机器名>.json
+node .\dsh-sync-machine.mjs scope     # 交互选哪些集/条目，立即应用到运行中的插件
+node .\dsh-sync-machine.mjs status    # 本机版本、面板端口、对端
+node .\dsh-sync-machine.mjs update    # 用本机安装覆盖 plugin/ 并重生成清单
+```
+
+- **每台机器一份设置**：`machines/<机器名>.json` 各写各的，不会互相覆盖；真正的同步范围仍在 `~/.dsh/dsh-sync/sync-settings.json`，不进 git。
+- **选择要问人**：`scope` 无参数时逐项列出当前集，等你输入编号；`--items sessions=proj/a` 可以细到条目。
+- **更新有闸**：`update` 不会让旧版本覆盖新版本，也不会让一台机器覆盖另一台已记录的更高版本；要回退必须 `--force`。
+- **只改本机不改别人**：`update` 只动 `plugin/`、清单、本档案和（加 `--apply-version` 时）文档版本号，不改其他机器的档案。
+
 ## 维护约定
 
-- 插件升级后要同步四处：`plugin/` 副本、`plugin-manifest.sha256`（`node dsh-sync-verify-plugin.mjs --write`）、`dsh-sync-acceptance.mjs` 里 A8 的版本断言、本文件与主文档里的版本号。
+- 插件升级后要同步四处：`plugin/` 副本、`plugin-manifest.sha256`（`node dsh-sync-verify-plugin.mjs --write`）、`dsh-sync-acceptance.mjs` 里 A8 的版本断言、本文件与主文档里的版本号。`node .\dsh-sync-machine.mjs update --apply-version` 会一次做完这四处。
 - 改完任何文件先跑 `dsh-sync-acceptance.mjs`，它会拦住编码损坏（`dsh-sync-check.ps1` 必须是 UTF-8 **带 BOM**，否则 PS 5.1 按 GBK 解码中文会语法报错）。
 - 改完 `plugin/` 一定跑 `dsh-sync-verify-plugin.mjs`：副本与清单不一致时它 exit 1，避免把改过的插件当官方版本发出去。

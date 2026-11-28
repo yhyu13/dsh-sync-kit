@@ -36,7 +36,10 @@ for (const abs of walk(pluginDir)) {
 }
 
 if (process.argv.includes('--write')) {
-  const lines = [...actual.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([rel, hash]) => `${hash}  ${rel}`)
+  // 排序用码点而不是 localeCompare：不同机器的 ICU 排序规则可能不同，
+  // 会让同一份副本生成出顺序不同的清单。行尾固定 LF（文件在 .gitattributes
+  // 里标了 -text，git 不做转换），保证任何平台重写都不产生假 diff。
+  const lines = [...actual.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([rel, hash]) => `${hash}  ${rel}`)
   writeFileSync(manifestPath, `${lines.join('\n')}\n`, 'utf8')
   console.log(`已写入 ${manifestPath}：${lines.length} 个文件`)
   process.exit(0)
