@@ -1,5 +1,7 @@
 # dsh-sync-kit
 
+[![verify](https://github.com/yhyu13/dsh-sync-kit/actions/workflows/verify.yml/badge.svg)](https://github.com/yhyu13/dsh-sync-kit/actions/workflows/verify.yml)
+
 DSH 双机同步的最小交付包：第二台机器 `git clone` 一次，就能拿到安装 / 放行 / 配对清单、插件本体和三道可判定验收闸，不用手工拷文件。
 
 - 插件口径：`dsh-plugin-dsh-sync` **0.10.25**，完整副本在 `plugin/`（上游 `YarXVI/dsh-plugin-dsh-sync`，MIT，见 `NOTICE.md`），所以第二台不联网也能装。
@@ -56,6 +58,8 @@ node .\dsh-sync-acceptance.mjs --self-test # 期望：闸有效（会 fail）；
 ```
 
 四条都返回 `0` 才算这套交付本身没问题。产物闸的 `--self-test` 会故意塞一个不存在的产物，插件闸对每次改动逐文件核哈希，两者都在证明「闸会 fail」，而不是永远打印通过。
+
+`.github/workflows/verify.yml` 在 `windows-latest` 上对每次 push / PR 跑上面全部六条，`DSH_SYNC_PKG` 指向仓库自带的 `plugin/`，不依赖本机安装。
 
 插件不在默认位置（换了 profile 或装在别处）时，先指路再跑。`DSH_SYNC_PKG` 指包根目录或它的 `src` 目录都可以：
 

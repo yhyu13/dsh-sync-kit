@@ -1,0 +1,44 @@
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    # 测试与脚本在 Windows + PowerShell 5.1 口径下验证（见 dsh-sync-check.ps1 的 BOM 约束），
+    # 因此固定用 windows-latest，避免在 Linux 上得出与交付环境不一致的结论。
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 插件副本闸（58 个文件哈希）
+        run: node dsh-sync-verify-plugin.mjs
+
+      - name: 端到端四套（用仓库自带 plugin/）
+        env:
+          DSH_SYNC_PKG: ./plugin
+        run: node dsh-sync-verify-all.mjs
+
+      - name: 产物闸（A1–A13）
+        run: node dsh-sync-acceptance.mjs
+
+      - name: 证明产物闸会 fail
+        run: node dsh-sync-acceptance.mjs --self-test
+
+      - name: 机器 CLI 单元闸
+        run: node --test dsh-sync-machine.test.mjs
+
+      - name: 双机 git 演练
+        run: node --test dsh-sync-multimachine.test.mjs
