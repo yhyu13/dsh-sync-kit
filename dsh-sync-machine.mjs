@@ -441,9 +441,14 @@ async function cmdScope(argv) {
   const panel = await discoverPanel({ panelUrl: flagValue(argv, 'panel', '') || undefined })
   const state = panel.state
   const sets = state.sets
+  const capture = hasFlag(argv, 'capture')
   const explicit = flagValue(argv, 'sets', '')
   let chosen
-  if (explicit) {
+  if (capture) {
+    // 只把面板当前的开启状态记进档案，不改插件。用于「先在面板里调好，再落档」。
+    chosen = sets.filter((set) => set.enabled).map((set) => set.id)
+    console.log('捕获当前面板状态：' + (chosen.join(',') || '(空)'))
+  } else if (explicit) {
     const wanted = new Set(explicit.split(',').map((id) => id.trim()).filter(Boolean))
     const unknown = [...wanted].filter((id) => !sets.some((set) => set.id === id))
     if (unknown.length) {
@@ -473,7 +478,7 @@ async function cmdScope(argv) {
 
   // 条目级范围：--items setId=a,b 或交互式挑选
   const itemMap = parseItemsFlag(flagValues(argv, 'items'))
-  if (!itemMap.size && process.stdin.isTTY && !hasFlag(argv, 'no-items')) {
+  if (!capture && !itemMap.size && process.stdin.isTTY && !hasFlag(argv, 'no-items')) {
     const setId = (await ask('要按条目挑选某个集吗？输入集合 id（回车=全部条目同步）：')).trim()
     if (setId) {
       const listed = await panelCall(panel.url, 'list-items', { setId })
@@ -487,6 +492,14 @@ async function cmdScope(argv) {
         if (selection && selection.length) itemMap.set(setId, selection.map((index) => items[index].id))
       }
     }
+  }
+
+  if (capture) {
+    machine.scope = { sets: chosen, items: machine.scope.items }
+    machine.updatedAt = nowIso()
+    saveMachine(machine)
+    console.log(`已记录到 machines/${machine.machine}.json（未改插件）`)
+    return 0
   }
 
   const entries = sets.map((set) => {
@@ -675,7 +688,7 @@ function usage() {
   list                      列出 machines/ 下每台机器的档案
   status                    本机身份、插件版本、机器档案、正在运行的面板状态
   init                      建立本机档案（--name 显示名 --profile desktop --role host --force）
-  scope                     选择这台机器同步哪些集/条目（--sets a,b --items setId=a,b --yes --no-items）
+  scope                     选择这台机器同步哪些集/条目（--sets a,b --items setId=a,b --capture --yes --no-items）
   sync                      选对端与方向并同步（--peer 名字/前缀 --direction push|pull --yes）
   update                    用本机安装更新仓库 plugin/（--from 目录 --force --apply-version --commit --push）
   pull                      git pull 后校验插件副本

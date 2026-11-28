@@ -380,6 +380,13 @@ node .\dsh-sync-machine.mjs scope
 # 随后可再输入一个集合 id，按条目挑选（例如只同步某几个项目）
 ```
 
+先在面板里调好、只想把现状落档（不改插件）：
+
+```powershell
+node .\dsh-sync-machine.mjs scope --capture
+# 期望：打印「捕获当前面板状态：...」并写进本机档案
+```
+
 非交互环境用参数，结果一样：
 
 ```powershell

@@ -30,6 +30,7 @@
 node .\dsh-sync-machine.mjs list      # 看所有机器
 node .\dsh-sync-machine.mjs init      # 建立本机档案
 node .\dsh-sync-machine.mjs scope     # 交互选同步范围，写入正在运行的插件
+node .\dsh-sync-machine.mjs scope --capture  # 只把面板当前状态记进档案，不改插件
 node .\dsh-sync-machine.mjs status    # 本机版本 + 面板状态 + 对端
 ```
 
