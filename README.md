@@ -39,6 +39,7 @@ notepad .\dsh-sync-peer-setup.md
 | `dsh-sync-machine.test.mjs` | 上面这支 CLI 的单元闸：13 项纯函数与临时目录测试 | 改过 `dsh-sync-machine.mjs` 后跑 |
 | `dsh-sync-multimachine.test.mjs` | 双机 git 演练：真实 bare 远端、两台假 home，验证旧副本被拦/新副本可推/档案各记各的 | 改过 update 或机器档案逻辑后跑 |
 | `machines/` | 一台机器一个 JSON，记录 deviceId、插件版本、同步范围 | 多台机器各自维护，互不覆盖 |
+| `dsh-sync-daily.cmd` / `dsh-sync-daily.ps1` | 每日 06:00 的计划任务入口与脚本：先 `git pull`，再 `update --commit --push` | 装了计划任务之后它自己跑 |
 | `dsh-sync-verify-plugin.mjs` | 插件副本闸：58 个文件逐个 SHA-256 对清单，版本对 `0.10.25` | 拿到克隆后先跑；升级插件后用 `update` 自动重生成清单 |
 | `plugin/` | `dsh-plugin-dsh-sync@0.10.25` 原样副本，含 `LICENSE` | 离线安装的来源 |
 | `plugin-manifest.sha256` | 上面那份副本的逐文件指纹 | 只由校验脚本读写 |
@@ -110,6 +111,32 @@ node .\dsh-sync-machine.mjs update    # 用本机安装覆盖 plugin/ 并重生�
 - **选择要问人**：`scope` 无参数时逐项列出当前集，等你输入编号；`--items sessions=proj/a` 可以细到条目。
 - **更新有闸**：`update` 不会让旧版本覆盖新版本，也不会让一台机器覆盖另一台已记录的更高版本；要回退必须 `--force`。
 - **只改本机不改别人**：`update` 只动 `plugin/`、清单、本档案和（加 `--apply-version` 时）文档版本号，不改其他机器的档案。
+
+## 每天自动更新
+
+`dsh-sync-daily.cmd` 是计划任务的入口，`dsh-sync-daily.ps1` 是它真正跑的脚本。顺序不能反：先 `git pull --ff-only` 拿对端推上来的东西，再 `update --commit --push` 把本机安装写回 `plugin/` 并推上去。反过来的话，本机旧副本会先生成一个提交，把对端刚推的新版本顶掉。
+
+在这台 Windows 上注册（当前用户、不需要管理员）：
+
+```powershell
+$kit = 'C:\Users\yuhang\Documents\deepseek-harness\default-workspace\dsh-sync-kit'
+$action   = New-ScheduledTaskAction -Execute "$kit\dsh-sync-daily.cmd" -WorkingDirectory $kit
+$trigger  = New-ScheduledTaskTrigger -Daily -At '06:00'
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries `
+              -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 30) `
+              -MultipleInstances IgnoreNew
+$principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" `
+              -LogonType Interactive -RunLevel Limited
+Register-ScheduledTask -TaskName 'dsh-sync-daily' -Action $action -Trigger $trigger `
+  -Settings $settings -Principal $principal -Force
+```
+
+- **日志**：`logs/dsh-sync-daily.log`（每行带时间戳），`logs/dsh-sync-daily.out.log` 留 PowerShell 原始输出。两个都被 `*.log` 忽略，不进仓库。
+- **`StartWhenAvailable`**：06:00 机器睡眠或关机时，唤醒后补跑一次，不会整天跳过。
+- **Interactive 登录类型**：`git push` 走的是你的用户凭据，必须在你已登录的会话里跑；换成服务账号会推不上去。
+- **只在这台 `.ps1` 里 pin 了 UTF-8**：`node` 输出 UTF-8，PS 5.1 默认按 GBK 解码会把中文写成乱码。改脚本时别删掉那两行。
+- 手动跑一次：`schtasks /run /tn dsh-sync-daily`；看下次时间：`schtasks /query /tn dsh-sync-daily /fo LIST`；不想要了：`schtasks /delete /tn dsh-sync-daily /f`。
+- **macOS / Linux 不适用**：那两个文件是 Windows 计划任务入口。其他平台用 `crontab -e` 写 `0 6 * * * cd <kit> && git pull --ff-only && node dsh-sync-machine.mjs update --commit --push`。
 
 ## 维护约定
 
