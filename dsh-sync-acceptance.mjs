@@ -22,6 +22,7 @@ const specs = [
   { id: 'A10', file: 'dsh-sync-machine.test.mjs', kind: 'mjs', mustContain: ['node:test', 'planUpdate', 'discoverPanel', 'captureLive'] },
   { id: 'A11', file: 'machines/README.md', kind: 'md', mustContain: ['machines/<machine>.json', 'pluginVersion', 'scope.sets'] },
   { id: 'A12', file: 'machines/desktop-qe51k9h.json', kind: 'json', mustContain: ['"deviceId"', '"scope"', '"pluginVersion"'] },
+  { id: 'A13', file: 'dsh-sync-multimachine.test.mjs', kind: 'mjs', mustContain: ['origin.git', 'machine-b', '项通过', 'pluginVersion'] },
 ]
 
 // 自检模式：追加一个必然不存在的产物，验证闸会报 fail。

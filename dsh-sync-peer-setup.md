@@ -270,8 +270,9 @@ node .\dsh-sync-verify-all.mjs
 
 ```powershell
 node .\dsh-sync-verify-plugin.mjs          # 插件副本 58 个文件逐个 SHA-256 对清单
-node .\dsh-sync-acceptance.mjs             # 12 项产物（字节数、行数、编码与 BOM、关键内容、插件版本、机器档案）
+node .\dsh-sync-acceptance.mjs             # 13 项产物（字节数、行数、编码与 BOM、关键内容、插件版本、机器档案）
 node --test .\dsh-sync-machine.test.mjs    # 13 项 CLI 单元闸
+node --test .\dsh-sync-multimachine.test.mjs  # 1 项双机 git 演练（真实 bare 远端）
 node .\dsh-sync-acceptance.mjs --self-test # 证明它会 fail
 ```
 
@@ -436,5 +437,7 @@ node .\dsh-sync-machine.mjs pull
 ```
 
 ### 10.6 换机器的完整顺序
+
+想在不动第二台机器的情况下先证明「两台机器不同副本不会互相覆盖」，跑 `node --test .\dsh-sync-multimachine.test.mjs`：它会建一个临时 bare 远端和两个假 home，走完 A 推送 0.10.26 → B 拉取 → B 旧副本被拦 → B 推送 0.10.27 → A 拉取，约 4 秒。
 
 新机器：`clone` → 装插件并重启 → `init` → `scope` → 配对 → `sync`。旧机器不需要改任何文件；`machines/` 下两台机器各一个 JSON，`git pull` 不会互相覆盖。只有当两台机器装了不同插件版本时，`update` 才会拦下来让你决定谁作为基准。
