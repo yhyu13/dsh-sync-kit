@@ -670,7 +670,8 @@ function git(args, { allowFailure = false } = {}) {
 async function cmdUpdate(argv) {
   const detected = detectThisMachine()
   const slug = slugify(flagValue(argv, 'machine', detected.machine))
-  const machine = loadMachine(slug) || normalizeMachine({ ...detected, machine: slug })
+  const existing = loadMachine(slug)
+  const machine = existing || normalizeMachine({ ...detected, machine: slug })
   const from = resolve(expandHome(flagValue(argv, 'from', machine.pluginPath || detected.pluginPath)))
   const localVersion = readPackageVersion(from)
   const vendoredVersion = readPackageVersion(VENDORED_PLUGIN)
@@ -708,14 +709,16 @@ async function cmdUpdate(argv) {
 
   const nextPath = portablePath(from)
   const nextVersion = localVersion || machine.pluginVersion
-  if (machine.pluginPath !== nextPath || machine.pluginVersion !== nextVersion) {
+  if (!existing || machine.pluginPath !== nextPath || machine.pluginVersion !== nextVersion) {
     machine.pluginPath = nextPath
     machine.pluginVersion = nextVersion
     machine.updatedAt = nowIso()
     saveMachine(machine)
   }
 
+  let appliedVersion = false
   if (hasFlag(argv, 'apply-version') && vendoredVersion && localVersion && vendoredVersion !== localVersion) {
+    appliedVersion = true
     for (const file of ['dsh-sync-acceptance.mjs', 'README.md', 'dsh-sync-peer-setup.md', 'NOTICE.md']) {
       const abs = join(KIT_ROOT, file)
       if (!existsSync(abs)) continue
@@ -731,8 +734,12 @@ async function cmdUpdate(argv) {
   const status = git(['status', '--short'])
   console.log('\ngit status:\n' + (status || '(干净)'))
   if (hasFlag(argv, 'commit')) {
-    const paths = ['plugin', 'plugin-manifest.sha256', 'machines', 'dsh-sync-acceptance.mjs', 'README.md', 'dsh-sync-peer-setup.md', 'NOTICE.md'].filter((path) => existsSync(join(KIT_ROOT, path)))
-    git(['add', ...paths])
+    // 只提交本次 update 真正写过的文件：插件、清单、本机档案；只有改了版本号
+    // 才带上文档。否则工作区里别人没提交的改动会被顺手卷进来。
+    const paths = ['plugin', 'plugin-manifest.sha256', join('machines', `${slug}.json`)]
+    if (appliedVersion) paths.push('dsh-sync-acceptance.mjs', 'README.md', 'dsh-sync-peer-setup.md', 'NOTICE.md')
+    const existingPaths = paths.filter((path) => existsSync(join(KIT_ROOT, path)))
+    git(['add', ...existingPaths])
     if (!git(['diff', '--cached', '--name-only'])) {
       console.log('没有可提交的改动（副本与清单都未变化）。')
       return 0
