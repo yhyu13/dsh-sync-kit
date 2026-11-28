@@ -33,6 +33,15 @@ node dsh-sync-acceptance.mjs --self-test           # 证明闸会 fail
 
 对照文件：`plugin-manifest.sha256`
 
+## 1.1 CI 复跑
+
+`.github/workflows/verify.yml` 在 `windows-latest` 上对每次 push / PR 执行上面同一组命令，`DSH_SYNC_PKG` 指向仓库自带的 `plugin/`，不依赖本机安装。
+
+| 运行 | 触发 | 结果 |
+|---|---|---|
+| https://github.com/yhyu13/dsh-sync-kit/actions/runs/46113938417 | PR #5 | success，52 s |
+| https://github.com/yhyu13/dsh-sync-kit/actions/runs/46114223916 | push 到 main（#6） | success，无 annotation |
+
 ## 2. 端到端行为
 
 命令：`node dsh-sync-verify-all.mjs`
