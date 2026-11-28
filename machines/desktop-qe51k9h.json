@@ -4,7 +4,7 @@
   "label": "DESKTOP-QE51K9H",
   "deviceId": "6051807ec27d22f09ed0f4965b418938",
   "profile": "desktop",
-  "pluginPath": "C:\\Users\\yuhang\\.dsh\\profiles\\desktop\\node_modules\\dsh-plugin-dsh-sync",
+  "pluginPath": "~/.dsh/profiles/desktop/node_modules/dsh-plugin-dsh-sync",
   "pluginVersion": "0.10.25",
   "role": "host",
   "scope": {
@@ -19,6 +19,18 @@
     ],
     "items": {}
   },
+  "live": {
+    "role": "host",
+    "realtime": false,
+    "cleanup": {
+      "enabled": true,
+      "retentionDays": 7,
+      "backups": true,
+      "backupDays": 45,
+      "recycle": true,
+      "recycleMax": 100
+    }
+  },
   "notes": "2026-11-28 建立：本机实测面板状态，cache 关闭，其余开启",
-  "updatedAt": "2026-11-28T03:45:22.609Z"
+  "updatedAt": "2026-11-28T03:46:52.234Z"
 }
