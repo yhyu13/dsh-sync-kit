@@ -59,8 +59,10 @@ export function portablePath(abs) {
   const value = String(abs || '')
   if (!value) return ''
   if (value === '~' || value.startsWith('~/') || value.startsWith('~\\')) return value.replace(/\\/g, '/')
-  // Windows 盘符路径在 POSIX 上不是绝对路径：不认出来就会被当成相对当前目录压成 ~/...
-  if (/^[A-Za-z]:[\\/]/.test(value)) return value.replace(/\\/g, '/')
+  // Windows 盘符路径在 POSIX 上不是绝对路径：不认出来就会被当成相对当前目录压成
+  // ~/...。只在「当前平台认为它不是绝对路径」时先短路；Windows 上盘符路径是绝对
+  // 路径，必须继续走下面的家目录压缩（C:\Users\x\.dsh\y -> ~/.dsh/y）。
+  if (/^[A-Za-z]:[\\/]/.test(value) && !isAbsolute(value)) return value.replace(/\\/g, '/')
   const home = homedir()
   const rel = relative(home, value)
   if (rel && !rel.startsWith('..') && !isAbsolute(rel)) return '~/' + rel.split(sep).join('/')
