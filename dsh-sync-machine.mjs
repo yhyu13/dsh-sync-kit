@@ -20,7 +20,7 @@
 //
 // 所有会改变外部状态的命令都先打印计划；`--yes` 只跳过确认，不跳过校验。
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir, hostname } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import readline from 'node:readline/promises'
@@ -59,6 +59,8 @@ export function portablePath(abs) {
   const value = String(abs || '')
   if (!value) return ''
   if (value === '~' || value.startsWith('~/') || value.startsWith('~\\')) return value.replace(/\\/g, '/')
+  // Windows 盘符路径在 POSIX 上不是绝对路径：不认出来就会被当成相对当前目录压成 ~/...
+  if (/^[A-Za-z]:[\\/]/.test(value)) return value.replace(/\\/g, '/')
   const home = homedir()
   const rel = relative(home, value)
   if (rel && !rel.startsWith('..') && !isAbsolute(rel)) return '~/' + rel.split(sep).join('/')
@@ -266,7 +268,10 @@ export async function discoverPanel({ panelUrl = process.env.DSH_SYNC_PANEL, por
   if (panelUrl) {
     const base = String(panelUrl).replace(/\/+$/, '')
     const url = base.endsWith(PANEL_ROUTE) ? base : base + PANEL_ROUTE
-    const state = await panelCall(url, 'state', {}, { fetchImpl }).catch(() => null)
+    // 面板的 `state` 动作返回 `{ ok, state }`（与 probePanel 一致）；其余动作是
+    // `{ ok, ...字段 }` 摊平的。两种形状都接受，避免换插件版本后 status 报「无响应」。
+    const body = await panelCall(url, 'state', {}, { fetchImpl }).catch(() => null)
+    const state = body?.state || body || null
     if (!state) throw new Error(`DSH_SYNC_PANEL 指向的地址没有响应：${url}`)
     return { url, state }
   }
@@ -805,7 +810,17 @@ export async function main(argv = process.argv.slice(2)) {
   }
 }
 
-const invokedDirectly = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+// 用 realpath 比较：macOS 的 /var、/tmp 是符号链接，模块 URL 会被规范化成
+// /private/var，argv[1] 却保持原样；直接 resolve 比较会把「直接运行」误判成
+// 「被 import」，于是命令静默 exit 0、什么都不做。
+const invokedDirectly = (() => {
+  if (!process.argv[1]) return false
+  try {
+    return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+})()
 if (invokedDirectly) {
   main().then((code) => process.exit(code))
 }
