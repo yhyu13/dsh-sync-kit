@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "machine": "192-168-1-9",
+  "label": "192.168.1.9",
+  "deviceId": "0b6b1939520eb947cf870251533b2233",
+  "profile": "desktop",
+  "pluginPath": "~/.dsh/profiles/desktop/node_modules/dsh-plugin-dsh-sync",
+  "pluginVersion": "0.10.25",
+  "role": "host",
+  "scope": {
+    "sets": [
+      "sessions",
+      "workspace",
+      "storages",
+      "profile",
+      "modules",
+      "credentials",
+      "attachments"
+    ],
+    "items": {}
+  },
+  "live": {
+    "role": "host",
+    "realtime": false,
+    "cleanup": {
+      "enabled": true,
+      "retentionDays": 7,
+      "backups": true,
+      "backupDays": 45,
+      "recycle": true,
+      "recycleMax": 100
+    }
+  },
+  "notes": "",
+  "updatedAt": "2026-11-30T16:17:53.458Z"
+}
