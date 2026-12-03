@@ -1,0 +1,431 @@
+#!/usr/bin/env node
+/**
+ * dsh-git-plugin-sync.mjs
+ * 
+ * Pure Git-based plugin synchronization for DeepSeek Harness (DSH).
+ * Zero external sync plugin dependencies. Zero daemons. Zero open ports.
+ * 
+ * Commands:
+ *   export   Export local profile's installed plugins & configurations into Git repo
+ *   apply    Apply plugins from Git repo to local DSH profile and run bundled pnpm install
+ *   sync     Pull from Git repo (git pull --rebase) and apply to local profile
+ *   status   Compare local profile plugins vs Git repo manifest
+ * 
+ * Options:
+ *   --profile <name>   Profile to target (default: 'desktop', or 'all')
+ *   --commit           Auto git commit on export
+ *   --push             Auto git push on export
+ *   --dry-run          Show planned changes without writing or installing
+ */
+
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { homedir, hostname } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const REPO_ROOT = resolve(process.env.DSH_SYNC_KIT || HERE)
+const PROFILES_DIR = join(REPO_ROOT, 'profiles')
+
+// ---------------------------------------------------------------- Path Helpers
+
+export function getDshHome() {
+  const configured = String(process.env.DSH_HOME || '').trim()
+  return configured ? resolve(configured) : join(homedir(), '.dsh')
+}
+
+export function findPnpmMjs() {
+  const candidates = [
+    join(process.env.LOCALAPPDATA || '', 'Programs', 'DeepSeek Harness', 'resources', 'runtime', 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.mjs'),
+    join(process.env.ProgramFiles || '', 'DeepSeek Harness', 'resources', 'runtime', 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.mjs'),
+    '/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/pnpm/bin/pnpm.mjs',
+    '/usr/lib/deepseek-harness/resources/runtime/primary-runtime/dependencies/pnpm/bin/pnpm.mjs',
+  ]
+  for (const c of candidates) {
+    if (c && existsSync(c)) return c
+  }
+  return null
+}
+
+export function getProfileDir(profileName) {
+  return join(getDshHome(), 'profiles', profileName)
+}
+
+// ---------------------------------------------------------------- YAML Block Parser
+
+export function splitYamlBlocks(yamlText) {
+  if (!yamlText) return []
+  // Matches top-level item starting with `- id:` or `- insert:` or `- name:`
+  const parts = yamlText.split(/(?=^-[ \t]+(?:id:|insert:|name:))/gm)
+  return parts.filter((p) => p && p.trim())
+}
+
+export function getBlockId(blockText) {
+  const m = blockText.match(/^[ \t]*-[ \t]+id:[ \t]*["']?([^"'\r\n]+)["']?/m)
+  return m ? m[1].trim() : null
+}
+
+export function mergeYamlPatches(localYaml, remoteYaml) {
+  const localBlocks = splitYamlBlocks(localYaml)
+  const remoteBlocks = splitYamlBlocks(remoteYaml)
+
+  const existingIds = new Set()
+  for (const b of localBlocks) {
+    const id = getBlockId(b)
+    if (id) existingIds.add(id)
+  }
+
+  const added = []
+  for (const rb of remoteBlocks) {
+    const id = getBlockId(rb)
+    // Don't import dsh-sync plugin block
+    if (id === 'dsh-sync') continue
+    if (id && !existingIds.has(id)) {
+      added.push(rb.trimEnd())
+      existingIds.add(id)
+    }
+  }
+
+  if (added.length === 0) {
+    return { merged: localYaml, addedCount: 0 }
+  }
+
+  let merged = localYaml.trimEnd() + '\n\n' + added.join('\n\n') + '\n'
+  return { merged, addedCount: added.length }
+}
+
+// ---------------------------------------------------------------- Core Actions
+
+export function readLocalProfile(profileName) {
+  const dir = getProfileDir(profileName)
+  const pkgPath = join(dir, 'package.json')
+  const patchPath = join(dir, 'cordis.patch.yml')
+
+  if (!existsSync(pkgPath)) {
+    return null
+  }
+
+  let pkg = {}
+  try {
+    pkg = JSON.parse(readFileSync(pkgPath, 'utf8'))
+  } catch (err) {
+    throw new Error(`Failed to parse ${pkgPath}: ${err.message}`)
+  }
+
+  const rawDeps = pkg.dependencies || {}
+  const rawBundles = pkg.dsh?.profile?.bundles || []
+
+  // Filter out any legacy dsh-sync plugin
+  const dependencies = {}
+  for (const [k, v] of Object.entries(rawDeps)) {
+    if (k !== 'dsh-plugin-dsh-sync') {
+      dependencies[k] = v
+    }
+  }
+
+  const bundles = rawBundles.filter((b) => b !== 'dsh-plugin-dsh-sync')
+  const patchYaml = existsSync(patchPath) ? readFileSync(patchPath, 'utf8') : ''
+
+  return {
+    dir,
+    pkgPath,
+    patchPath,
+    pkg,
+    dependencies,
+    bundles,
+    patchYaml,
+  }
+}
+
+export function exportProfile(profileName, { commit = false, push = false } = {}) {
+  console.log(`\n=== Exporting profile [${profileName}] to Git ===`)
+  const local = readLocalProfile(profileName)
+  if (!local) {
+    console.error(`Local profile [${profileName}] not found at ${getProfileDir(profileName)}`)
+    return false
+  }
+
+  const targetDir = join(PROFILES_DIR, profileName)
+  mkdirSync(targetDir, { recursive: true })
+
+  const manifest = {
+    version: 1,
+    profile: profileName,
+    updatedAt: new Date().toISOString(),
+    updatedBy: hostname(),
+    dependencies: local.dependencies,
+    bundles: local.bundles,
+  }
+
+  const manifestPath = join(targetDir, 'plugins.json')
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8')
+  console.log(`✓ Saved manifest: ${manifestPath}`)
+  console.log(`  Dependencies: ${Object.keys(local.dependencies).join(', ') || '(none)'}`)
+  console.log(`  Bundles:      ${local.bundles.join(', ')}`)
+
+  if (local.patchYaml) {
+    const patchPath = join(targetDir, 'cordis.patch.yml')
+    writeFileSync(patchPath, local.patchYaml, 'utf8')
+    console.log(`✓ Saved configuration patch: ${patchPath}`)
+  }
+
+  if (commit) {
+    try {
+      execFileSync('git', ['add', targetDir], { cwd: REPO_ROOT, stdio: 'inherit' })
+      const status = execFileSync('git', ['status', '--porcelain', targetDir], { cwd: REPO_ROOT, encoding: 'utf8' })
+      if (status.trim()) {
+        const msg = `feat(plugins): update plugin manifest for profile ${profileName} [${hostname()}]`
+        execFileSync('git', ['commit', '-m', msg], { cwd: REPO_ROOT, stdio: 'inherit' })
+        console.log(`✓ Committed: "${msg}"`)
+      } else {
+        console.log(`(No changes to commit for profile ${profileName})`)
+      }
+      if (push) {
+        console.log(`Pushing to git remote...`)
+        execFileSync('git', ['push'], { cwd: REPO_ROOT, stdio: 'inherit' })
+        console.log(`✓ Pushed to remote`)
+      }
+    } catch (err) {
+      console.error(`Git commit/push failed: ${err.message}`)
+      return false
+    }
+  }
+
+  return true
+}
+
+export function applyProfile(profileName, { dryRun = false } = {}) {
+  console.log(`\n=== Applying plugins for profile [${profileName}] ===`)
+  const manifestPath = join(PROFILES_DIR, profileName, 'plugins.json')
+  const patchSourcePath = join(PROFILES_DIR, profileName, 'cordis.patch.yml')
+
+  if (!existsSync(manifestPath)) {
+    console.error(`No manifest found at ${manifestPath}. Run export on the source machine first.`)
+    return false
+  }
+
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  const local = readLocalProfile(profileName)
+  if (!local) {
+    console.error(`Local profile [${profileName}] directory not found at ${getProfileDir(profileName)}`)
+    return false
+  }
+
+  // 1. Compute Dependency Changes
+  const newDeps = { ...(local.pkg.dependencies || {}) }
+  delete newDeps['dsh-plugin-dsh-sync'] // Ensure LAN sync plugin is never added
+
+  let depsChanged = false
+  for (const [dep, ver] of Object.entries(manifest.dependencies || {})) {
+    if (dep === 'dsh-plugin-dsh-sync') continue
+    if (newDeps[dep] !== ver) {
+      console.log(`  [dep] + ${dep}@${ver} (was: ${newDeps[dep] || 'none'})`)
+      newDeps[dep] = ver
+      depsChanged = true
+    }
+  }
+
+  // 2. Compute Bundle Changes
+  const currentBundles = new Set(local.pkg.dsh?.profile?.bundles || [])
+  currentBundles.delete('dsh-plugin-dsh-sync')
+
+  let bundlesChanged = false
+  for (const b of manifest.bundles || []) {
+    if (b === 'dsh-plugin-dsh-sync') continue
+    if (!currentBundles.has(b)) {
+      console.log(`  [bundle] + ${b}`)
+      currentBundles.add(b)
+      bundlesChanged = true
+    }
+  }
+
+  // 3. Compute Patch Changes
+  let patchChanged = false
+  let mergedPatch = local.patchYaml
+  if (existsSync(patchSourcePath)) {
+    const remotePatch = readFileSync(patchSourcePath, 'utf8')
+    const { merged, addedCount } = mergeYamlPatches(local.patchYaml, remotePatch)
+    if (addedCount > 0) {
+      console.log(`  [patch] + Merged ${addedCount} configuration block(s) from remote cordis.patch.yml`)
+      mergedPatch = merged
+      patchChanged = true
+    }
+  }
+
+  if (!depsChanged && !bundlesChanged && !patchChanged) {
+    console.log(`✓ Profile [${profileName}] is already up-to-date with Git manifest. No changes needed.`)
+    return true
+  }
+
+  if (dryRun) {
+    console.log(`[dry-run] Planned modifications skipped.`)
+    return true
+  }
+
+  // Write updated package.json
+  local.pkg.dependencies = newDeps
+  if (!local.pkg.dsh) local.pkg.dsh = {}
+  if (!local.pkg.dsh.profile) local.pkg.dsh.profile = {}
+  local.pkg.dsh.profile.bundles = Array.from(currentBundles)
+
+  writeFileSync(local.pkgPath, JSON.stringify(local.pkg, null, 2) + '\n', 'utf8')
+  console.log(`✓ Updated ${local.pkgPath}`)
+
+  if (patchChanged) {
+    writeFileSync(local.patchPath, mergedPatch, 'utf8')
+    console.log(`✓ Updated ${local.patchPath}`)
+  }
+
+  // Run pnpm install
+  const pnpmMjs = findPnpmMjs()
+  if (!pnpmMjs) {
+    console.warn(`[WARN] Could not find bundled pnpm.mjs. Please run 'pnpm install' manually in: ${local.dir}`)
+    return true
+  }
+
+  console.log(`\nInstalling dependencies with bundled pnpm in ${local.dir}...`)
+  try {
+    execFileSync(process.execPath, [pnpmMjs, 'install'], {
+      cwd: local.dir,
+      stdio: 'inherit',
+      env: { ...process.env },
+    })
+    console.log(`\n✓ All plugins installed successfully!`)
+    console.log(`\n>>> Please restart DeepSeek Harness or reload the window (Ctrl+R) to activate newly installed plugins. <<<`)
+    return true
+  } catch (err) {
+    console.error(`pnpm install failed: ${err.message}`)
+    return false
+  }
+}
+
+export function statusProfile(profileName) {
+  console.log(`\n=== Status for profile [${profileName}] ===`)
+  const local = readLocalProfile(profileName)
+  if (!local) {
+    console.log(`Local profile [${profileName}]: NOT FOUND at ${getProfileDir(profileName)}`)
+    return
+  }
+
+  const manifestPath = join(PROFILES_DIR, profileName, 'plugins.json')
+  const remoteManifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : null
+
+  console.log(`Local dependencies (${Object.keys(local.dependencies).length}):`)
+  for (const [k, v] of Object.entries(local.dependencies)) {
+    const remoteVer = remoteManifest?.dependencies?.[k]
+    const match = remoteVer ? (remoteVer === v ? '(=)' : `(git has ${remoteVer})`) : '(local only)'
+    console.log(`  - ${k}: ${v} ${match}`)
+  }
+
+  console.log(`Local bundles (${local.bundles.length}):`)
+  for (const b of local.bundles) {
+    const inGit = remoteManifest?.bundles?.includes(b) ? '(=)' : '(local only)'
+    console.log(`  - ${b} ${inGit}`)
+  }
+
+  if (remoteManifest) {
+    console.log(`\nGit manifest (updated ${remoteManifest.updatedAt} by ${remoteManifest.updatedBy}):`)
+    const missingDeps = Object.keys(remoteManifest.dependencies || {}).filter((k) => !local.dependencies[k])
+    const missingBundles = (remoteManifest.bundles || []).filter((b) => !local.bundles.includes(b))
+    if (missingDeps.length > 0) {
+      console.log(`  Pending dependencies to install: ${missingDeps.join(', ')}`)
+    }
+    if (missingBundles.length > 0) {
+      console.log(`  Pending bundles to activate:      ${missingBundles.join(', ')}`)
+    }
+    if (missingDeps.length === 0 && missingBundles.length === 0) {
+      console.log(`  ✓ All Git plugins are present locally!`)
+    }
+  } else {
+    console.log(`\nGit manifest: No manifest committed yet for [${profileName}].`)
+  }
+}
+
+// ---------------------------------------------------------------- CLI Entry
+
+function printHelp() {
+  console.log(`
+dsh-git-plugin-sync — Pure Git-based plugin synchronization for DeepSeek Harness
+
+Usage:
+  node dsh-git-plugin-sync.mjs <command> [options]
+
+Commands:
+  export     Read local profile plugins & configurations, save to git repo manifest
+  apply      Read git repo manifest, update local package.json, and run pnpm install
+  sync       Run git pull --rebase, then apply manifest to local profile
+  status     Show diff between local installed plugins and git manifest
+
+Options:
+  --profile <name>   Target profile: 'desktop' (default), 'web', or 'all'
+  --commit           Auto git commit when exporting
+  --push             Auto git push when exporting
+  --dry-run          Preview changes without writing or running pnpm install
+  --help, -h         Show this help message
+`)
+}
+
+export function main(argv = process.argv.slice(2)) {
+  if (argv.length === 0 || argv.includes('--help') || argv.includes('-h')) {
+    printHelp()
+    return 0
+  }
+
+  const command = argv[0]
+  const args = argv.slice(1)
+
+  const profileIdx = args.indexOf('--profile')
+  const profileArg = profileIdx !== -1 ? args[profileIdx + 1] : 'desktop'
+  const commit = args.includes('--commit')
+  const push = args.includes('--push')
+  const dryRun = args.includes('--dry-run')
+
+  const profilesToProcess = profileArg === 'all' ? ['desktop', 'web'] : [profileArg]
+
+  switch (command) {
+    case 'export': {
+      let ok = true
+      for (const p of profilesToProcess) {
+        if (!exportProfile(p, { commit, push })) ok = false
+      }
+      return ok ? 0 : 1
+    }
+    case 'apply': {
+      let ok = true
+      for (const p of profilesToProcess) {
+        if (!applyProfile(p, { dryRun })) ok = false
+      }
+      return ok ? 0 : 1
+    }
+    case 'sync': {
+      console.log(`=== Pulling latest changes from Git ===`)
+      try {
+        execFileSync('git', ['pull', '--rebase'], { cwd: REPO_ROOT, stdio: 'inherit' })
+      } catch (err) {
+        console.error(`git pull failed: ${err.message}`)
+        return 1
+      }
+      let ok = true
+      for (const p of profilesToProcess) {
+        if (!applyProfile(p, { dryRun })) ok = false
+      }
+      return ok ? 0 : 1
+    }
+    case 'status': {
+      for (const p of profilesToProcess) {
+        statusProfile(p)
+      }
+      return 0
+    }
+    default:
+      console.error(`Unknown command: ${command}`)
+      printHelp()
+      return 1
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
+  const code = main()
+  process.exit(code)
+}

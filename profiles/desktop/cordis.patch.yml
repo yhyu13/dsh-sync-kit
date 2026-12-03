@@ -1,0 +1,73 @@
+# Your patch layer for this dsh profile, applied after every bundle layer:
+# a top-level YAML array of loader patch entries (id-targeted config
+# overrides, disables, and insert lists; `!!js` expressions allowed).
+- id: agent-default-model
+  name: "@deepseek-ai/dsh-agent-default-model"
+  config:
+    provider: xd
+    model: google/gemini-3.8-flash
+- id: ui-settings-account
+  name: "@deepseek-ai/dsh-client-ui-settings-account"
+  config:
+    version: 1
+    step: done
+    purpose: null
+    process: standard
+    completion: skipped
+    usage: compact
+    developerTools: false
+- id: ui-chat
+  name: "@deepseek-ai/dsh-client-ui-chat"
+  config:
+    transcriptView: standard
+    performanceUsage: compact
+- id: ui-settings
+  name: "@deepseek-ai/dsh-client-ui-settings"
+  config:
+    enabled: false
+- id: llm-pi-ai
+  name: "@deepseek-ai/dsh-llm-pi-ai"
+  config:
+    providers:
+      xd:
+        displayName: xd
+        apiKeyEnv: XD_API_KEY
+        api: openai-responses
+        baseURL: https://llm-api.cindy.com.cn/v1
+        models:
+          - id: tencent/hy4
+            name: tencent/hy4
+            contextWindow: 960000
+            maxTokens: 64000
+          - id: openai/gpt-6-luna
+            name: openai/gpt-6-luna
+            contextWindow: 1050000
+            maxTokens: 128000
+          - id: bytedance-seed/seed-2.1-pro
+            name: bytedance-seed/seed-2.1-pro
+            contextWindow: 256000
+            maxTokens: 256000
+          - id: deepseek/deepseek-v4.1-flash
+            name: deepseek/deepseek-v4.1-flash
+            contextWindow: 1000000
+            maxTokens: 384000
+          - id: google/gemini-3.8-flash
+            name: google/gemini-3.8-flash
+            contextWindow: 1048576
+            maxTokens: 65536
+          - id: x-ai-grok/grok-4.7
+            name: x-ai-grok/grok-4.7
+            contextWindow: 500000
+            maxTokens: 500000
+          - id: qwen/qwen3.8-flash
+            name: qwen/qwen3.8-flash
+            contextWindow: 991808
+            maxTokens: 131072
+          - id: z-ai/glm-5.3-flash
+            name: z-ai/glm-5.3-flash
+            contextWindow: 1000000
+            maxTokens: 131072
+          - id: minimax/minimax-m3.1-flash
+            name: minimax/minimax-m3.1-flash
+            contextWindow: 1000000
+            maxTokens: 524288

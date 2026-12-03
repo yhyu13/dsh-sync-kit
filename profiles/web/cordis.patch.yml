@@ -1,0 +1,13 @@
+# Your patch layer for this dsh profile, applied after every bundle layer:
+# a top-level YAML array of loader patch entries (id-targeted config
+# overrides, disables, and insert lists; `!!js` expressions allowed).
+
+# dsh-client-auto-continue：中断续跑 + 自主循环
+# resumeGoals=true  -> 重启后被 disarm 的 active goal 自动重新 arm（默认 false，插件作者故意留给你授权）
+# resumeCompletedTurns=true -> 正常结束的回合也继续，即"自主循环"
+# loopMaxIterations=20 -> 每个会话最多 20 轮，刹车；0 表示不限
+- id: auto-continue
+  config:
+    resumeGoals: true
+    resumeCompletedTurns: true
+    loopMaxIterations: 20

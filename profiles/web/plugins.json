@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "profile": "web",
+  "updatedAt": "2026-12-03T14:24:17.773Z",
+  "updatedBy": "A-AAA-202611-19",
+  "dependencies": {
+    "@logictan/dsh-goal-resume": "^0.1.1",
+    "dsh-client-auto-continue": "^0.21.1"
+  },
+  "bundles": [
+    "@deepseek-ai/dsh-base",
+    "@deepseek-ai/dsh-web-app",
+    "dsh-client-auto-continue",
+    "@logictan/dsh-goal-resume"
+  ]
+}

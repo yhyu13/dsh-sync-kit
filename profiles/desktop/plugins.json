@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "profile": "desktop",
+  "updatedAt": "2026-12-03T14:24:17.768Z",
+  "updatedBy": "A-AAA-202611-19",
+  "dependencies": {},
+  "bundles": [
+    "@deepseek-ai/dsh-base",
+    "@deepseek-ai/dsh-web-app",
+    "@deepseek-ai/dsh-experimental-plugin-market-bundle",
+    "@deepseek-ai/dsh-experimental-forge-bundle"
+  ]
+}
