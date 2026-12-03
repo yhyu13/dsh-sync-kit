@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "machine": "a-aaa-202611-19",
+  "label": "A-AAA-202611-19",
+  "deviceId": "9fee04c85ac597635f3d55dd12e2762f",
+  "profile": "desktop",
+  "pluginPath": "~/.dsh/profiles/desktop/node_modules/dsh-plugin-dsh-sync",
+  "pluginVersion": "0.10.25",
+  "role": "host",
+  "scope": {
+    "sets": [
+      "sessions",
+      "workspace",
+      "storages",
+      "profile",
+      "modules",
+      "credentials",
+      "attachments"
+    ],
+    "items": {}
+  },
+  "live": {
+    "role": "host",
+    "realtime": false,
+    "cleanup": {
+      "enabled": true,
+      "retentionDays": 7,
+      "backups": true,
+      "backupDays": 45,
+      "recycle": true,
+      "recycleMax": 100
+    }
+  },
+  "notes": "",
+  "updatedAt": "2026-12-03T14:09:22.650Z"
+}
