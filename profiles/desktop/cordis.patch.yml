@@ -1,73 +1,277 @@
 # Your patch layer for this dsh profile, applied after every bundle layer:
 # a top-level YAML array of loader patch entries (id-targeted config
 # overrides, disables, and insert lists; `!!js` expressions allowed).
-- id: agent-default-model
-  name: "@deepseek-ai/dsh-agent-default-model"
+- id: ui-chat
+  name: "@deepseek-ai/dsh-client-ui-chat"
   config:
-    provider: xd
-    model: google/gemini-3.8-flash
+    transcriptView: verbose
+    performanceUsage: detailed
+- id: ui-settings
+  name: "@deepseek-ai/dsh-client-ui-settings"
+  config:
+    enabled: true
 - id: ui-settings-account
   name: "@deepseek-ai/dsh-client-ui-settings-account"
   config:
     version: 1
     step: done
+    usage: detailed
+    developerTools: true
     purpose: null
     process: standard
-    completion: skipped
-    usage: compact
-    developerTools: false
-- id: ui-chat
-  name: "@deepseek-ai/dsh-client-ui-chat"
+    completion: api-key
+- id: ui-theme
+  name: "@deepseek-ai/dsh-client-ui-theme"
   config:
-    transcriptView: standard
-    performanceUsage: compact
-- id: ui-settings
-  name: "@deepseek-ai/dsh-client-ui-settings"
+    preference: dark
+- id: locale
+  name: "@deepseek-ai/dsh-client-locale"
+  config:
+    preference: en
+- id: session-log-deepseek
+  name: "@deepseek-ai/dsh-session-log-deepseek"
   config:
     enabled: false
+- id: plugin-market
+  name: "@deepseek-ai/dsh-plugin-market"
+  config:
+    indexes:
+      - https://dshopen.org/index.json
 - id: llm-pi-ai
   name: "@deepseek-ai/dsh-llm-pi-ai"
   config:
     providers:
-      xd:
-        displayName: xd
-        apiKeyEnv: XD_API_KEY
-        api: openai-responses
-        baseURL: https://llm-api.cindy.com.cn/v1
+      vllm-sr:
+        displayName: System Duo (vLLM Semantic Router)
+        apiKeyEnv: VLLM_SR_API_KEY
+        api: openai-completions
+        baseURL: https://app.vllm-sr.ai/v1
+        compat:
+          supportsDeveloperRole: false
+          supportsStore: false
+          maxTokensField: max_tokens
+          requiresReasoningContentOnAssistantMessages: true
+        timeoutMs: 600000
         models:
-          - id: tencent/hy4
-            name: tencent/hy4
-            contextWindow: 960000
-            maxTokens: 64000
+          - id: vllm-sr/d3-ultra
+            name: vllm-sr/d3-ultra
+          - id: vllm-sr/d3-turbo
+            name: vllm-sr/d3-turbo
+          - id: vllm-sr/d3
+            name: vllm-sr/d3
+          - id: vllm-sr/d3-flash
+            name: vllm-sr/d3-flash
+          - id: vllm-sr/d3-mini
+            name: vllm-sr/d3-mini
+          - id: vllm-sr/d3-nano
+            name: vllm-sr/d3-nano
+          - id: vllm-sr/d3-lite
+            name: vllm-sr/d3-lite
+          - id: vllm-sr/d3-edge
+            name: vllm-sr/d3-edge
+          - id: vllm-sr/vela3-turbo
+            name: vllm-sr/vela3-turbo
+          - id: vllm-sr/vela3-flash
+            name: vllm-sr/vela3-flash
+          - id: vllm-sr/auto
+            name: vllm-sr/auto
+            contextWindow: 131072
+            maxTokens: 32768
+            input:
+              - text
+              - image
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+          - id: vllm-sr/norn-1
+            name: vllm-sr/norn-1
+      kilo:
+        displayName: kilo
+        apiKeyEnv: KILO_API_KEY
+        api: openai-responses
+        baseURL: https://api.kilo.ai/api/gateway
+        models:
+          - id: google/gemini-4-hydrogen
+            name: "Google: Gemini 4 Hydrogen"
+            contextWindow: 1048576
+            maxTokens: 943718
+          - id: openai/gpt-6.2-sol-fast
+            name: "OpenAI: GPT-6.2 Sol (Fast)"
+            contextWindow: 1050000
+            maxTokens: 128000
+        compat:
+          supportsDeveloperRole: false
+      xd:
+        displayName: Cindy XD
+        apiKeyEnv: XD_BASE_URL1_KEY
+        api: openai-completions
+        baseURL: https://llm-api.cindy.com.cn/v1
+        compat:
+          supportsDeveloperRole: false
+          supportsStore: false
+          maxTokensField: max_tokens
+          requiresReasoningContentOnAssistantMessages: true
+        timeoutMs: 600000
+        models:
           - id: openai/gpt-6-luna
             name: openai/gpt-6-luna
             contextWindow: 1050000
             maxTokens: 128000
-          - id: bytedance-seed/seed-2.1-pro
-            name: bytedance-seed/seed-2.1-pro
-            contextWindow: 256000
-            maxTokens: 256000
+            input:
+              - text
+              - image
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
           - id: deepseek/deepseek-v4.1-flash
             name: deepseek/deepseek-v4.1-flash
             contextWindow: 1000000
             maxTokens: 384000
-          - id: google/gemini-3.8-flash
-            name: google/gemini-3.8-flash
-            contextWindow: 1048576
-            maxTokens: 65536
-          - id: x-ai-grok/grok-4.7
-            name: x-ai-grok/grok-4.7
-            contextWindow: 500000
-            maxTokens: 500000
+            input:
+              - text
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
           - id: qwen/qwen3.8-flash
             name: qwen/qwen3.8-flash
             contextWindow: 991808
             maxTokens: 131072
+            input:
+              - text
+              - image
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
           - id: z-ai/glm-5.3-flash
             name: z-ai/glm-5.3-flash
             contextWindow: 1000000
             maxTokens: 131072
+            input:
+              - text
+              - image
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+          - id: tencent/hy4
+            name: tencent/hy4
+            contextWindow: 960000
+            maxTokens: 64000
+            input: []
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
           - id: minimax/minimax-m3.1-flash
             name: minimax/minimax-m3.1-flash
             contextWindow: 1000000
             maxTokens: 524288
+            input: []
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+          - id: x-ai-grok/grok-4.7
+            name: x-ai-grok/grok-4.7
+            contextWindow: 500000
+            maxTokens: 500000
+            input:
+              - text
+              - image
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+          - id: bytedance-seed/seed-2.1-pro
+            name: bytedance-seed/seed-2.1-pro
+            contextWindow: 256000
+            maxTokens: 256000
+            input: []
+            compat:
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+- id: llm-deepseek
+  name: "@deepseek-ai/dsh-llm-deepseek-api-key"
+  config:
+    models:
+      - id: deepseek-flash
+        name: DeepSeek-V4.1-Flash
+        contextWindow: 1048576
+        systemPromptUpdate: in-history
+        toolUpdate: addition-only
+        inputModalities:
+          - text
+          - image
+- id: agent-preset-registry
+  name: "@deepseek-ai/dsh-agent-preset-registry"
+  config:
+    default: standard
+    selectedDefault: claude-code
+- id: permission
+  name: "@deepseek-ai/dsh-permission-presets"
+  config:
+    presets:
+      read-only:
+        sandbox: read-only
+        approval: ask
+      workspace-write:
+        sandbox: workspace-write
+        approval: ask
+      danger-full-access:
+        sandbox: danger-full-access
+        approval: never
+    defaultPreset: danger-full-access
+- id: agent-default-model
+  name: "@deepseek-ai/dsh-agent-default-model"
+  config:
+    provider: xd
+    model: deepseek/deepseek-v4.1-flash
+
+- id: mcp-manager
+  config:
+    servers:
+      windows-mcp:
+        transport: stdio
+        command: 'C:\Users\yuhang\.windows-computer-use\.venv\Scripts\python.exe'
+        args:
+          - 'C:\Users\yuhang\.windows-computer-use\server\enhanced_server.py'
+          - serve
+          - --no-control
+          - --exclude-tools
+          - PowerShell,FileSystem,Registry,Clipboard,Process,Scrape,Notification
+        env:
+          ANONYMIZED_TELEMETRY: 'false'
+          WINDOWS_MCP_MERGE_WORD_NODES: '1'
+          WINDOWS_MCP_MAX_TREE_ELEMENTS: '600'
+          WINDOWS_MCP_MAX_IMAGE_WIDTH: '2560'
+          WINDOWS_MCP_MAX_IMAGE_HEIGHT: '1440'
+          PYTHONUTF8: '1'
+        enabled: true
+# auto-continue: 断网/输出上限/静默回合/宿主重启后自动续跑；
+# resumeCompletedTurns=true 打开 Autonomous loop 模式（正常完成也继续），
+# loopMaxIterations 为每会话轮数上限，0 表示不限。
+- id: auto-continue
+  config:
+    resumeSubagentSessions: true
+    resumeCompletedTurns: true
+    sessionModes:
+      session-7b9ffff2-16cc-4ce9-b0fe-a38478fa8b7b: off
+      session-5b46b094-b0cf-478e-986c-6f2d9829bb07: off
+      session-6db745f3-16db-4e8d-a0d6-e7894f8a7eb6: off
+      session-588b0da2-ed29-4412-bed7-c071d7cfff75: recover
+      session-cdb8dd72-5e88-4b00-8aad-f54541b119bb: recover
+      session-54a4f449-7912-449e-948b-daa623c62d03: off
+      session-ccc1a2bd-be4e-4a5f-81d3-48e650a96df5: off
+      session-987e5412-77cb-458e-8d59-095c5b478434: off
+      session-831a959e-5aec-413f-988c-998bed978a6a: off
+      session-a659ea76-0d4d-400b-b550-3b107a125ad1: recover
+      session-9d62d4d8-c053-4fc4-92ad-296e35581698: off
+      session-b5fbf50c-727e-4d0c-88d7-7f2a1b7c094d: off
+      session-e739306c-0532-4d21-865d-aa5313b46975: off
+    resumeGoals: true
+    loopMaxIterations: 10
+- id: dsh-world
+  name: dsh-world
+  config:
+    bridge: true
+    outlets:
+      - name: eval
+        url: http://127.0.0.1:8931/reply
+        kinds:
+          - reply
