@@ -4,3 +4,4 @@ node_modules/
 *.tgz
 !vendor/*.tgz
 
+harness/cases/*/SynapseVault/

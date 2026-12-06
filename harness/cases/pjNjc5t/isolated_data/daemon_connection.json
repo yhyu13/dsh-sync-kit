@@ -1,0 +1,9 @@
+{
+  "config_version": 2,
+  "origin": "http://127.0.0.1:8775",
+  "host": "127.0.0.1",
+  "port": 8775,
+  "db_path": "C:\\Git-repo-my\\个人成长\\deepseek-harness\\cases\\pjNjc5t\\isolated_data\\memory_v2.sqlite3",
+  "token_path": "C:\\Git-repo-my\\个人成长\\deepseek-harness\\cases\\pjNjc5t\\isolated_data\\admin_token.dpapi",
+  "pid": 85832
+}
