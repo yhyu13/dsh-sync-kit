@@ -12,21 +12,27 @@
  *   status   Compare local profile plugins vs Git repo manifest
  * 
  * Options:
- *   --profile <name>   Profile to target (default: 'desktop', or 'all')
- *   --commit           Auto git commit on export
- *   --push             Auto git push on export
- *   --dry-run          Show planned changes without writing or installing
+ *   --profile <name>       Profile to target (default: 'desktop', or 'all')
+ *   --registry <url>       NPM registry for pnpm install (default: 'https://registry.npmjs.org/')
+ *   --vendor-tarballs      On export, copy referenced local .tgz files into vendor/ for portability
+ *   --commit               Auto git commit on export
+ *   --push                 Auto git push on export
+ *   --dry-run              Show planned changes without writing or installing
+ *   --force                Proceed even if DeepSeek Harness is currently running
  */
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { homedir, hostname } from 'node:os'
-import { dirname, isAbsolute, join, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = resolve(process.env.DSH_SYNC_KIT || HERE)
-const PROFILES_DIR = join(REPO_ROOT, 'profiles')
+export const REPO_ROOT = resolve(process.env.DSH_SYNC_KIT || HERE)
+export const PROFILES_DIR = join(REPO_ROOT, 'profiles')
+export const VENDOR_DIR = join(REPO_ROOT, 'vendor')
+
+const DEFAULT_REGISTRY = 'https://registry.npmjs.org/'
 
 // ---------------------------------------------------------------- Path Helpers
 
@@ -52,11 +58,66 @@ export function getProfileDir(profileName) {
   return join(getDshHome(), 'profiles', profileName)
 }
 
+/**
+ * Expand portable paths (~/ or cross-machine user paths) to current machine's path.
+ */
+export function resolvePortablePath(rawPath, baseDir = process.cwd()) {
+  let p = String(rawPath || '').trim()
+  if (!p) return ''
+
+  // If vendor-relative marker
+  if (p.startsWith('vendor:')) {
+    const filename = p.slice('vendor:'.length)
+    const inVendor = join(VENDOR_DIR, filename)
+    if (existsSync(inVendor)) return inVendor
+  }
+
+  // Handle ~/
+  if (p === '~') return homedir()
+  if (p.startsWith('~/') || p.startsWith('~\\')) {
+    p = join(homedir(), p.slice(2))
+  } else {
+    // Cross-user Windows home normalization: e.g. C:/Users/<other-user>/.dsh/... -> C:/Users/<current-user>/.dsh/...
+    const userMatch = p.match(/^[A-Za-z]:[\\/]Users[\\/][^\\/]+[\\/](.*)$/i)
+    if (userMatch) {
+      const candidate = join(homedir(), userMatch[1])
+      if (existsSync(candidate)) return candidate
+    }
+  }
+
+  return isAbsolute(p) ? p : resolve(baseDir, p)
+}
+
+/**
+ * Convert an absolute path to a portable path string.
+ */
+export function toPortablePath(absPath) {
+  const val = String(absPath || '').replace(/\\/g, '/')
+  const home = homedir().replace(/\\/g, '/')
+  if (val.startsWith(home)) {
+    return '~' + val.slice(home.length)
+  }
+  return val
+}
+
+export function isDshRunning() {
+  try {
+    if (process.platform === 'win32') {
+      const out = execFileSync('powershell', ['-NoProfile', '-Command', '(Get-Process | Where-Object { $_.ProcessName -match "DeepSeek Harness|dsh" } | Measure-Object).Count'], { encoding: 'utf8' })
+      return Number(out.trim()) > 0
+    } else {
+      const out = execFileSync('pgrep', ['-f', 'DeepSeek Harness'], { encoding: 'utf8' })
+      return out.trim().length > 0
+    }
+  } catch {
+    return false
+  }
+}
+
 // ---------------------------------------------------------------- YAML Block Parser
 
 export function splitYamlBlocks(yamlText) {
   if (!yamlText) return []
-  // Matches top-level item starting with `- id:` or `- insert:` or `- name:`
   const parts = yamlText.split(/(?=^-[ \t]+(?:id:|insert:|name:))/gm)
   return parts.filter((p) => p && p.trim())
 }
@@ -79,7 +140,7 @@ export function mergeYamlPatches(localYaml, remoteYaml) {
   const added = []
   for (const rb of remoteBlocks) {
     const id = getBlockId(rb)
-    // Don't import dsh-sync plugin block
+    // Don't import legacy dsh-sync plugin block
     if (id === 'dsh-sync') continue
     if (id && !existingIds.has(id)) {
       added.push(rb.trimEnd())
@@ -138,7 +199,7 @@ export function readLocalProfile(profileName) {
   }
 }
 
-export function exportProfile(profileName, { commit = false, push = false } = {}) {
+export function exportProfile(profileName, { commit = false, push = false, vendorTarballs = false } = {}) {
   console.log(`\n=== Exporting profile [${profileName}] to Git ===`)
   const local = readLocalProfile(profileName)
   if (!local) {
@@ -149,19 +210,39 @@ export function exportProfile(profileName, { commit = false, push = false } = {}
   const targetDir = join(PROFILES_DIR, profileName)
   mkdirSync(targetDir, { recursive: true })
 
+  const exportedDeps = { ...local.dependencies }
+
+  // Vendor local .tgz tarballs if requested
+  if (vendorTarballs) {
+    mkdirSync(VENDOR_DIR, { recursive: true })
+    for (const [dep, ver] of Object.entries(exportedDeps)) {
+      if (/^(file:)/.test(ver) && ver.endsWith('.tgz')) {
+        const rawPath = ver.replace(/^file:/, '')
+        const resolved = resolvePortablePath(rawPath, local.dir)
+        if (existsSync(resolved)) {
+          const tarName = basename(resolved)
+          const vendorDest = join(VENDOR_DIR, tarName)
+          copyFileSync(resolved, vendorDest)
+          console.log(`  [vendor] Copied ${tarName} -> vendor/`)
+          exportedDeps[dep] = `vendor:${tarName}`
+        }
+      }
+    }
+  }
+
   const manifest = {
     version: 1,
     profile: profileName,
     updatedAt: new Date().toISOString(),
     updatedBy: hostname(),
-    dependencies: local.dependencies,
+    dependencies: exportedDeps,
     bundles: local.bundles,
   }
 
   const manifestPath = join(targetDir, 'plugins.json')
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8')
   console.log(`✓ Saved manifest: ${manifestPath}`)
-  console.log(`  Dependencies: ${Object.keys(local.dependencies).join(', ') || '(none)'}`)
+  console.log(`  Dependencies: ${Object.keys(exportedDeps).join(', ') || '(none)'}`)
   console.log(`  Bundles:      ${local.bundles.join(', ')}`)
 
   if (local.patchYaml) {
@@ -173,6 +254,9 @@ export function exportProfile(profileName, { commit = false, push = false } = {}
   if (commit) {
     try {
       execFileSync('git', ['add', targetDir], { cwd: REPO_ROOT, stdio: 'inherit' })
+      if (existsSync(VENDOR_DIR)) {
+        execFileSync('git', ['add', VENDOR_DIR], { cwd: REPO_ROOT, stdio: 'inherit' })
+      }
       const status = execFileSync('git', ['status', '--porcelain', targetDir], { cwd: REPO_ROOT, encoding: 'utf8' })
       if (status.trim()) {
         const msg = `feat(plugins): update plugin manifest for profile ${profileName} [${hostname()}]`
@@ -195,8 +279,15 @@ export function exportProfile(profileName, { commit = false, push = false } = {}
   return true
 }
 
-export function applyProfile(profileName, { dryRun = false } = {}) {
+export function applyProfile(profileName, { dryRun = false, registry = DEFAULT_REGISTRY, force = false } = {}) {
   console.log(`\n=== Applying plugins for profile [${profileName}] ===`)
+
+  if (!force && isDshRunning()) {
+    console.warn(`\n[NOTICE] DeepSeek Harness is currently running.`)
+    console.warn(`  DSH might overwrite package.json or cordis.patch.yml on shutdown.`)
+    console.warn(`  It is recommended to close DSH before applying, or restart/reload DSH (Ctrl+R) after completion.`)
+  }
+
   const manifestPath = join(PROFILES_DIR, profileName, 'plugins.json')
   const patchSourcePath = join(PROFILES_DIR, profileName, 'cordis.patch.yml')
 
@@ -219,15 +310,28 @@ export function applyProfile(profileName, { dryRun = false } = {}) {
   let depsChanged = false
   const unresolvableBundles = new Set()
 
-  for (const [dep, ver] of Object.entries(manifest.dependencies || {})) {
+  for (const [dep, rawVer] of Object.entries(manifest.dependencies || {})) {
     if (dep === 'dsh-plugin-dsh-sync') continue
 
-    // Check if this is a local path dependency (file:, link:, portal:)
-    if (/^(link|file|portal):/.test(ver)) {
-      const targetPath = ver.replace(/^(link|file|portal):/, '')
-      const resolved = isAbsolute(targetPath) ? targetPath : resolve(local.dir, targetPath)
-      if (!existsSync(resolved)) {
-        console.log(`  [skip] ${dep}: local path not found on this machine (${ver})`)
+    let ver = rawVer
+
+    // Check if this is a vendor or local path dependency (vendor:, link:, file:, portal:)
+    if (ver.startsWith('vendor:')) {
+      const vendorFile = resolvePortablePath(ver)
+      if (existsSync(vendorFile)) {
+        ver = `file:${vendorFile.replace(/\\/g, '/')}`
+      } else {
+        console.log(`  [skip] ${dep}: vendor tarball not found (${ver})`)
+        unresolvableBundles.add(dep)
+        continue
+      }
+    } else if (/^(link|file|portal):/.test(ver)) {
+      const rawTarget = ver.replace(/^(link|file|portal):/, '')
+      const resolved = resolvePortablePath(rawTarget, local.dir)
+      if (existsSync(resolved)) {
+        ver = `${ver.split(':')[0]}:${resolved.replace(/\\/g, '/')}`
+      } else {
+        console.log(`  [skip] ${dep}: local path not found on this machine (${rawVer})`)
         unresolvableBundles.add(dep)
         continue
       }
@@ -299,9 +403,10 @@ export function applyProfile(profileName, { dryRun = false } = {}) {
     return true
   }
 
-  console.log(`\nInstalling dependencies with bundled pnpm in ${local.dir}...`)
+  console.log(`\nInstalling dependencies with bundled pnpm in ${local.dir} (registry: ${registry})...`)
   try {
-    execFileSync(process.execPath, [pnpmMjs, 'install', '--registry=https://registry.npmjs.org/'], {
+    const pnpmArgs = ['install', `--registry=${registry}`]
+    execFileSync(process.execPath, [pnpmMjs, ...pnpmArgs], {
       cwd: local.dir,
       stdio: 'inherit',
       env: { ...process.env },
@@ -373,11 +478,14 @@ Commands:
   status     Show diff between local installed plugins and git manifest
 
 Options:
-  --profile <name>   Target profile: 'desktop' (default), 'web', or 'all'
-  --commit           Auto git commit when exporting
-  --push             Auto git push when exporting
-  --dry-run          Preview changes without writing or running pnpm install
-  --help, -h         Show this help message
+  --profile <name>       Target profile: 'desktop' (default), 'web', or 'all'
+  --registry <url>       NPM registry for pnpm install (default: 'https://registry.npmjs.org/')
+  --vendor-tarballs      On export, copy referenced local .tgz files into vendor/ for portability
+  --commit               Auto git commit when exporting
+  --push                 Auto git push when exporting
+  --dry-run              Preview changes without writing or running pnpm install
+  --force                Proceed even if DeepSeek Harness is currently running
+  --help, -h             Show this help message
 `)
 }
 
@@ -392,9 +500,15 @@ export function main(argv = process.argv.slice(2)) {
 
   const profileIdx = args.indexOf('--profile')
   const profileArg = profileIdx !== -1 ? args[profileIdx + 1] : 'desktop'
+
+  const registryIdx = args.indexOf('--registry')
+  const registry = registryIdx !== -1 ? args[registryIdx + 1] : DEFAULT_REGISTRY
+
   const commit = args.includes('--commit')
   const push = args.includes('--push')
   const dryRun = args.includes('--dry-run')
+  const force = args.includes('--force')
+  const vendorTarballs = args.includes('--vendor-tarballs')
 
   const profilesToProcess = profileArg === 'all' ? ['desktop', 'web'] : [profileArg]
 
@@ -402,14 +516,14 @@ export function main(argv = process.argv.slice(2)) {
     case 'export': {
       let ok = true
       for (const p of profilesToProcess) {
-        if (!exportProfile(p, { commit, push })) ok = false
+        if (!exportProfile(p, { commit, push, vendorTarballs })) ok = false
       }
       return ok ? 0 : 1
     }
     case 'apply': {
       let ok = true
       for (const p of profilesToProcess) {
-        if (!applyProfile(p, { dryRun })) ok = false
+        if (!applyProfile(p, { dryRun, registry, force })) ok = false
       }
       return ok ? 0 : 1
     }
@@ -423,7 +537,7 @@ export function main(argv = process.argv.slice(2)) {
       }
       let ok = true
       for (const p of profilesToProcess) {
-        if (!applyProfile(p, { dryRun })) ok = false
+        if (!applyProfile(p, { dryRun, registry, force })) ok = false
       }
       return ok ? 0 : 1
     }

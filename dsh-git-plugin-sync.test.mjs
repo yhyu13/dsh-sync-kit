@@ -1,9 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import {
   splitYamlBlocks,
   getBlockId,
   mergeYamlPatches,
+  resolvePortablePath,
+  toPortablePath,
 } from './dsh-git-plugin-sync.mjs'
 
 test('splitYamlBlocks: splits multiple yaml array blocks correctly', () => {
@@ -58,4 +62,15 @@ test('mergeYamlPatches: returns 0 added when all blocks already exist', () => {
 `
   const { addedCount } = mergeYamlPatches(local, remote)
   assert.equal(addedCount, 0)
+})
+
+test('resolvePortablePath: handles ~/ paths properly', () => {
+  const res = resolvePortablePath('~/.dsh/profiles')
+  assert.equal(res, join(homedir(), '.dsh', 'profiles'))
+})
+
+test('toPortablePath: compresses home directory to ~/', () => {
+  const abs = join(homedir(), '.dsh', 'plugins')
+  const portable = toPortablePath(abs)
+  assert.equal(portable, '~/.dsh/plugins')
 })
