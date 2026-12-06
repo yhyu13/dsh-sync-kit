@@ -21,7 +21,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { homedir, hostname } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -217,8 +217,22 @@ export function applyProfile(profileName, { dryRun = false } = {}) {
   delete newDeps['dsh-plugin-dsh-sync'] // Ensure LAN sync plugin is never added
 
   let depsChanged = false
+  const unresolvableBundles = new Set()
+
   for (const [dep, ver] of Object.entries(manifest.dependencies || {})) {
     if (dep === 'dsh-plugin-dsh-sync') continue
+
+    // Check if this is a local path dependency (file:, link:, portal:)
+    if (/^(link|file|portal):/.test(ver)) {
+      const targetPath = ver.replace(/^(link|file|portal):/, '')
+      const resolved = isAbsolute(targetPath) ? targetPath : resolve(local.dir, targetPath)
+      if (!existsSync(resolved)) {
+        console.log(`  [skip] ${dep}: local path not found on this machine (${ver})`)
+        unresolvableBundles.add(dep)
+        continue
+      }
+    }
+
     if (newDeps[dep] !== ver) {
       console.log(`  [dep] + ${dep}@${ver} (was: ${newDeps[dep] || 'none'})`)
       newDeps[dep] = ver
@@ -233,6 +247,7 @@ export function applyProfile(profileName, { dryRun = false } = {}) {
   let bundlesChanged = false
   for (const b of manifest.bundles || []) {
     if (b === 'dsh-plugin-dsh-sync') continue
+    if (unresolvableBundles.has(b)) continue
     if (!currentBundles.has(b)) {
       console.log(`  [bundle] + ${b}`)
       currentBundles.add(b)
@@ -286,7 +301,7 @@ export function applyProfile(profileName, { dryRun = false } = {}) {
 
   console.log(`\nInstalling dependencies with bundled pnpm in ${local.dir}...`)
   try {
-    execFileSync(process.execPath, [pnpmMjs, 'install'], {
+    execFileSync(process.execPath, [pnpmMjs, 'install', '--registry=https://registry.npmjs.org/'], {
       cwd: local.dir,
       stdio: 'inherit',
       env: { ...process.env },
