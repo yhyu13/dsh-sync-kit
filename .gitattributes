@@ -4,4 +4,5 @@
 *.md text eol=lf
 # 插件副本必须逐字节过网：任何换行归一化都会让 plugin-manifest.sha256 在另一台机器上对不上
 plugin/** -text
+vendor/** -text
 plugin-manifest.sha256 -text

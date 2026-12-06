@@ -2,3 +2,5 @@ node_modules/
 *.log
 .dsh-tmp/
 *.tgz
+!vendor/*.tgz
+
