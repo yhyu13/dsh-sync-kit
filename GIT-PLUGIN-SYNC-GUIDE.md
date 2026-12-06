@@ -20,24 +20,33 @@
 
 ## 二、使用命令
 
-工具已内置在 `dsh-sync-kit` 中：
+工具已内置在 `dsh-sync-kit` 中（Windows 可直接用 `dsh-plugin-sync.cmd`，macOS/Linux 可用 `./dsh-plugin-sync.sh`）：
 
 ### 1. 在有插件的电脑上（源电脑）
 安装好插件或调整好配置后，一键导出并推送到 Git：
 ```powershell
 node dsh-git-plugin-sync.mjs export --commit --push
 ```
-*如需同时同步 web profile，追加参数：`--profile all`*
+*如需同时同步 web profile，追加参数：`--profile all`*  
+*如需同时打包离线私有 `.tgz` 插件包，追加参数：`--vendor-tarballs`*
 
 ### 2. 在另一台电脑上（目标电脑）
 拉取 Git 仓库并自动安装对齐插件：
 ```powershell
 node dsh-git-plugin-sync.mjs sync
 ```
-*这会自动执行 `git pull --rebase`，修改 `package.json`，并调用 DSH 自带的 pnpm 完成依赖安装。*
+*这会自动执行 `git pull --rebase`，修改 `package.json`，跳过不存在的异机绝对路径，并调用 DSH 自带的 pnpm 完成依赖安装。*
 
 ### 3. 查看当前同步状态与差异
 ```powershell
 node dsh-git-plugin-sync.mjs status
 ```
 *会显示本机已安装的插件与 Git 仓库中记录的插件差异。*
+
+---
+
+## 三、平滑体验与常见问题规避
+
+1. **官方源保证版本即时性**：默认固定走官方 `https://registry.npmjs.org/`，避免国内镜像源同步滞后导致版本未命中错误（如 `@vllm-sr/dsh@0.9.1`）。可通过 `--registry <url>` 自定义。
+2. **跨机绝对路径安全**：若某插件在源机器上是本地私有路径（如 `C:/Users/...`），同步器会自动检测本地可达性，若目标机器缺少该路径会自动跳过并警告，绝不会导致整个 `pnpm install` 失败。
+3. **私有插件离线同步**：源端运行 `export --vendor-tarballs` 可将本地私有 `.tgz` 自动归档至 `vendor/` 随 Git 同步，目标机器可直接便携安装。

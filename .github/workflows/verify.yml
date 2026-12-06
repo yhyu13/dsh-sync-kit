@@ -42,3 +42,6 @@ jobs:
 
       - name: 双机 git 演练
         run: node --test dsh-sync-multimachine.test.mjs
+
+      - name: Git 插件同步单元闸
+        run: node --test dsh-git-plugin-sync.test.mjs
