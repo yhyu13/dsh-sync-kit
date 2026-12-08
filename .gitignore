@@ -1,7 +1,7 @@
-node_modules/
+﻿node_modules/
 *.log
 .dsh-tmp/
 *.tgz
 !vendor/*.tgz
 
-harness/cases/*/SynapseVault/
+harness/**/SynapseVault/

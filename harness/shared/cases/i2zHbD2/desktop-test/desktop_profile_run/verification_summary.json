@@ -1,0 +1,55 @@
+{
+  "reference_csv": {
+    "path": "workspace_general/sample.csv",
+    "rows": 500,
+    "file_size": 16857
+  },
+  "arm1_general": {
+    "arm": "Standard Mode Baseline",
+    "json_path": "arm1_general_output.json",
+    "json_file_size_bytes": 61323,
+    "csv_rows_count": 500,
+    "json_records_count": 500,
+    "row_count_match": true,
+    "mismatches_count": 0,
+    "line_by_line_match_100_percent": true,
+    "sample_record_0": {
+      "id": "rec_0001",
+      "module": "i2zHbD2",
+      "record_index": 1,
+      "value": 1.5,
+      "status": "valid"
+    },
+    "sample_record_499": {
+      "id": "rec_0500",
+      "module": "i2zHbD2",
+      "record_index": 500,
+      "value": 750.0,
+      "status": "valid"
+    }
+  },
+  "arm2_deepptc": {
+    "arm": "Deep PTC Mode",
+    "json_path": "arm2_deepptc_output.json",
+    "json_file_size_bytes": 64825,
+    "csv_rows_count": 500,
+    "json_records_count": 500,
+    "row_count_match": true,
+    "mismatches_count": 0,
+    "line_by_line_match_100_percent": true,
+    "sample_record_0": {
+      "id": "rec_0001",
+      "module": "i2zHbD2",
+      "record_index": 1,
+      "value": 1.5,
+      "status": "valid"
+    },
+    "sample_record_499": {
+      "id": "rec_0500",
+      "module": "i2zHbD2",
+      "record_index": 500,
+      "value": 750.0,
+      "status": "valid"
+    }
+  }
+}

@@ -5,7 +5,16 @@
 - [general 通用工作流](general/README.md) 包含视频下载、兼容版本安装、四层验收以及 `general` 基线。
 - [研究素材和旧索引](materials/README.md) 汇总教程、原片、课件、已下载的包与社区插件资料。
 
-## 本次视频
+## 视频案例
+
+### DeepPTC 2.6.2
+
+视频《DeepPTC2.6.2（DSH插件）向深处》对应 `BV1Ub1DzsEjN`。Orca Worker `pjnjc5t` 归档 264.512 秒原片，并将 `dsh-deep-ptc-mode@2.6.2` 安装到 `test-deepptc` 隔离 Web profile。 [本地原片](cases/i2zHbD2/BV1Ub1DzsEjN.mp4) · [B 站原视频](https://www.bilibili.com/video/BV1Ub1DzsEjN)
+
+- **本机安装与测试**。日常 `desktop` 已装 `dsh-deep-ptc-mode@2.6.2`，Electron 可选深度 PTC 模式。同一宿主与 `DeepSeek-V4.1-Flash` 下，General 标准模式和深度 PTC 均生成有效 JSON。每组 500 条记录、5 个字段，逐行复核零差异。 [本机安装与测试报告](cases/i2zHbD2/local-install-test.md) · [逐行对账](cases/i2zHbD2/desktop-test/desktop_profile_run/verification_summary.json)
+- **隔离测试**。Web 试跑显示带用户原话的任务卡。24 项模块断言通过，覆盖合法引文、伪造引文拒绝、5/6 句段覆盖和两条长暂停拦截。纯 Headless 模板缺少 `agentPresets`，预设停在加载等待。 [隔离评测报告](cases/i2zHbD2/review.md) · [隔离任务卡截图](cases/i2zHbD2/shots/task-brief.png) · [24 项断言](cases/i2zHbD2/task_brief_assertions_evidence.json)
+
+### SynapseVault v1.0.0
 
 《我不明白！为什么还有人让AI跨会话重读几百轮历史记录？》介绍 SynapseVault v1.0.0。Orca Worker `pjnjc5t` 下载并测评，BV1fg1TzmE54 原片长 74.73 秒，852×480，含音轨。 [本地原片](cases/pjNjc5t/BV1fg1TzmE54.mp4) · [B 站原视频](https://www.bilibili.com/video/BV1fg1TzmE54)
 

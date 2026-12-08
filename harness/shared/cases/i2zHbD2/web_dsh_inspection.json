@@ -1,0 +1,9 @@
+{
+  "server_pid": 59628,
+  "web_loaded": false,
+  "page_title": "",
+  "ui_elements": {},
+  "errors": [
+    "Failed to capture URL within timeout"
+  ]
+}

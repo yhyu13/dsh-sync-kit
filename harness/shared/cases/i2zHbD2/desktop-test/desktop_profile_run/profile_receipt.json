@@ -1,0 +1,9 @@
+{
+  "profile_path": "C:/Users/yuhang/.dsh/profiles/desktop",
+  "name": "dsh-profile-desktop",
+  "dependencies_count": 45,
+  "dsh_deep_ptc_mode_dep": "2.6.2",
+  "dsh_deep_ptc_mode_in_bundles": true,
+  "bundles_count": 47,
+  "electron_cdp_url": "http://127.0.0.1:9222"
+}

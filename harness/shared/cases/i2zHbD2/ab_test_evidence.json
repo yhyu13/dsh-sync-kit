@@ -1,0 +1,79 @@
+﻿{
+  "timestamp": "2026-12-06T13:43:04.462Z",
+  "case_id": "i2zHbD2",
+  "tested_task": "我们正在为模块 i2zHbD2 编写数据处理流程。请先解析输入的 CSV 数据并输出为 JSON 格式；硬性限制是单批次不能超过 1000 行，且遇到非法字符时立即报错退出；验收标准是以 500 行的样例文件进行端到端测试，产出有效的 json 文件。",
+  "arm_1_general_baseline": {
+    "host_mode": "dsh-headless",
+    "profile": "headless",
+    "command": "& \"$env:LOCALAPPDATA/Programs/DeepSeek Harness/resources/runtime/cli/bin/dsh.cmd\" headless --permission-mode workspace-write --approval-policy never --json <prompt>",
+    "session_id": "session-154ded22-c743-4ff3-9146-be283c2ec42e",
+    "model": "deepseek-official (deepseek-chat / deepseek-reasoner)",
+    "preset_used": "general (default coding agent loop)",
+    "task_brief_called": false,
+    "gca_citations_generated": false,
+    "model_behavior": "直接调用 pwsh 扫描工作区及磁盘文件，缺乏结构化任务卡、引文对账与覆盖率检验机制",
+    "token_usage_at_step_4": {
+      "inputTokens": 158,
+      "outputTokens": 1752,
+      "cacheReadTokens": 46720,
+      "totalTokens": 48630
+    },
+    "cumulative_totals": {
+      "uncachedInputTokens": 35328,
+      "outputTokens": 2858,
+      "cacheReadTokens": 96512
+    },
+    "context_pressure": {
+      "surfaceTokens": 32740,
+      "pressureTokens": 46878
+    }
+  },
+  "arm_2_deep_ptc_mode": {
+    "host_mode": "dsh-web (isolated test-deepptc) & dsh-headless (test-headless-deepptc)",
+    "package": "dsh-deep-ptc-mode@2.6.2",
+    "registered_preset": {
+      "id": "deep-ptc",
+      "name": "深度PTC模式",
+      "description": "不为 token 省力、任务运行中随时可插话、按任务长短计划、意图不清先问；可选择 WSL、PowerShell、macOS Zsh 或原生 Bash。"
+    },
+    "host_headless_attempt": {
+      "command": "& \"$env:LOCALAPPDATA/Programs/DeepSeek Harness/resources/runtime/cli/bin/dsh.cmd\" test-headless-deepptc --permission-mode workspace-write --approval-policy never --json <prompt>",
+      "exit_code": 0,
+      "blockage_diagnostic": "dsh: warning: 1 entry did not activate -> deep-ptc-settings (dsh-deep-ptc-mode): pending (waiting for service: agentPresets)",
+      "cause": "DSH headless 基础 profile 仅搭载 @deepseek-ai/dsh-base 与 @deepseek-ai/dsh-headless，缺失 agentPresets 宿主服务，插件 fiber 处于挂起等待状态"
+    },
+    "host_web_attempt": {
+      "command": "& \"$env:LOCALAPPDATA/Programs/DeepSeek Harness/resources/runtime/cli/bin/dsh.cmd\" test-deepptc --no-open --port 8995",
+      "boot_result": "成功启动输出 dsh web: http://127.0.0.1:8995/?token=...，零警告零错误，Cordis 单元全部激活",
+      "blockage_diagnostic": "Web profile 服务交互式浏览器端与 WebSocket，非交互式 CLI 无法直接向其派发无界面会话"
+    },
+    "contract_evaluation": {
+      "script": "eval_task_brief.mjs",
+      "assertions_passed": 24,
+      "items_extracted": [
+        {
+          "id": "G1",
+          "section": "goal",
+          "text": "解析输入的 CSV 数据并输出为 JSON 格式",
+          "basis": "user"
+        },
+        {
+          "id": "C1",
+          "section": "constraint",
+          "text": "单批次处理上限 1000 行，遇非法字符报错退出",
+          "basis": "user"
+        },
+        {
+          "id": "A1",
+          "section": "acceptance",
+          "text": "以 500 行样例文件端到端测试并输出有效 JSON",
+          "basis": "user"
+        }
+      ],
+      "coverage": "5/6 子句覆盖，准确将背景陈述分离至 unfiled",
+      "fabricated_quote_defense": "100% 拦截并返回 quote «...» is not in m1; copy the words exactly",
+      "reachability_guard": "拦截超过 5 秒的前台暂停（sleep 30 / Start-Sleep 10），放行后台与正常命令",
+      "context_condensation": "将用户消息转换为 219 字符的紧凑 Stub 并保留未归档文本"
+    }
+  }
+}

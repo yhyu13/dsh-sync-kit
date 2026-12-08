@@ -1,0 +1,74 @@
+{
+  "timestamp": "2026-12-06T13:42:32.751Z",
+  "case": "i2zHbD2",
+  "tested_module": "dsh-deep-ptc-mode@2.6.2",
+  "assertions_passed": 24,
+  "evidence": {
+    "test1_init": {
+      "itemsCount": 0,
+      "status": "ok"
+    },
+    "test2_update": {
+      "added": [
+        "G1",
+        "C1",
+        "A1"
+      ],
+      "rejected": [],
+      "changeText": "+G1 +C1 +A1",
+      "items": [
+        {
+          "id": "G1",
+          "section": "goal",
+          "text": "解析输入的 CSV 数据并输出为 JSON 格式",
+          "quote": "请先解析输入的 CSV 数据并输出为 JSON 格式",
+          "basis": "user"
+        },
+        {
+          "id": "C1",
+          "section": "constraint",
+          "text": "单批次处理上限 1000 行，遇非法字符报错退出",
+          "quote": "单批次不能超过 1000 行，且遇到非法字符时立即报错退出",
+          "basis": "user"
+        },
+        {
+          "id": "A1",
+          "section": "acceptance",
+          "text": "以 500 行样例文件端到端测试并输出有效 JSON",
+          "quote": "以 500 行的样例文件进行端到端测试，产出有效的 json 文件",
+          "basis": "user"
+        }
+      ],
+      "coverage": {
+        "total": 6,
+        "covered": 5,
+        "unfiled": [
+          "我们正在为模块 i2zHbD2 编写数据处理流程。"
+        ]
+      }
+    },
+    "test3_failure_branch": {
+      "attemptedQuote": "必须持久化写入本地 SQLite 数据库",
+      "rejectedEntries": [
+        "items.0: quote «必须持久化写入本地 SQLite 数据库» is not in m1; copy the words exactly"
+      ],
+      "newBriefItemsCount": 3,
+      "rejectedSuccessfully": true
+    },
+    "test4_comparison": {
+      "generalBaselineText": "我们正在为模块 i2zHbD2 编写数据处理流程。请先解析输入的 CSV 数据并输出为 JSON 格式；硬性限制是单批次不能超过 1000 行，且遇到非法字符时立即报错退出；验收标准是以 500 行的样例文件进行端到端测试，产出有效的 json 文件。",
+      "generalBaselineLength": 126,
+      "deepPtcPromptTextLength": 4421,
+      "deepPtcItemsCount": 3,
+      "condensedStub": "[User message m1 (turn 1) is filed in the task brief: G1 C1 A1. The full text stays in the log and the chat; read it with task_brief action=source ref=m1 when exact wording matters.]\nUnfiled text from this message, verbatim:\n«我们正在为模块 i2zHbD2 编写数据处理流程。»",
+      "turnNumberVerified": true
+    },
+    "test5_reachability_guard": {
+      "foreground_sleep_30_rejected": true,
+      "powershell_sleep_10_rejected": true,
+      "normal_command_allowed": true,
+      "background_sleep_allowed": true,
+      "denialMessage": "Deep PTC refuses a 30 s foreground pause. Start long work with run_in_background (or let it move to the background), continue other steps, or end the turn; a finished job wakes you and the user can write to you meanwhile."
+    }
+  }
+}
