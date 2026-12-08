@@ -11,7 +11,7 @@
 ## 已知差异（不必当故障处理）
 
 - `profiles/desktop/plugins.json` 里有大量 `link:C:/...` 与 `file:C:/...`，那是 Windows 源机器的本机路径。其它机器 `apply` 会跳过，装不上属预期。
-- `profiles/desktop/cordis.patch.yml` 第 524 行有 `selfPath: 'C:/Users/...'`，非 Windows 机器需要自己改成对应路径（未自动化）。
+- `cordis.patch.yml` 里含 Windows / POSIX 专用绝对路径的配置块（如 `mcp-manager`、`dsh-agent-memory` 的 `selfPath`），`apply` 会按当前平台跳过并打印 `[patch] ! skipped <id>`，不再把异机路径写进本机配置。需要用就手动加一份本机路径的块。
 - 你的机器名 = 显示名转小写短横线（`DESKTOP-QE51K9H` → `desktop-qe51k9h`）。
 
 ---
@@ -87,8 +87,9 @@
 
 3) 应用：
    node dsh-git-plugin-sync.mjs sync
-   该脚本的 pnpm 探测只覆盖 Windows 与 /usr/lib 两种位置，macOS 很可能探测不到。
-   失败时手动：
+   `findPnpmMjs()` 已覆盖 macOS 的 /Applications/DeepSeek Harness.app/.../pnpm/bin/pnpm.mjs，
+   Mac 上实测能直接探测到（2026-12-08，exit 0）。
+   若装在非默认位置导致探测失败，手动跑：
    "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/pnpm/bin/pnpm.mjs" install --dir ~/.dsh/profiles/desktop
    路径不对就先 find /Applications -name pnpm.mjs 2>/dev/null 找实际位置。
 
@@ -102,8 +103,14 @@
 
 6) 建目录 harness/<你的机器名>/（harness/shared 已存在，不要动）
 
-7) 检查自我层路径：profiles/desktop/cordis.patch.yml 里的 selfPath 仍是 C:/Users/... 写法，
-   需要改成 Mac 上实际路径后再重启，否则自我层指向空。
+7) 自我层路径：`dsh-agent-memory` 的块带 `C:/Users/...` 的 selfPath，`sync` 会跳过它并打印
+   `[patch] ! skipped dsh-agent-memory`。真要用这个插件，先装包，再在本机
+   `~/.dsh/profiles/desktop/cordis.patch.yml` 手动加一份本机路径的块，例如：
+
+   - id: dsh-agent-memory
+     name: 'dsh-agent-memory'
+     config:
+       selfPath: '/Users/<你>/.dsh/memory/hub/SELF.md'
 
 8) 重启 DSH，记录加载失败的插件（不要降级）。
 

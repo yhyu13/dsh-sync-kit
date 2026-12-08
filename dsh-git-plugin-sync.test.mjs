@@ -6,6 +6,7 @@ import {
   splitYamlBlocks,
   getBlockId,
   mergeYamlPatches,
+  findForeignPath,
   resolvePortablePath,
   toPortablePath,
 } from './dsh-git-plugin-sync.mjs'
@@ -73,4 +74,90 @@ test('toPortablePath: compresses home directory to ~/', () => {
   const abs = join(homedir(), '.dsh', 'plugins')
   const portable = toPortablePath(abs)
   assert.equal(portable, '~/.dsh/plugins')
+})
+
+// ---------------------------------------------------------------- platform guard
+
+test('findForeignPath: detects Windows-only absolute paths off Windows', () => {
+  const block = `
+- id: mcp-manager
+  config:
+    servers:
+      windows-mcp:
+        command: 'C:\\Users\\someone\\.venv\\Scripts\\python.exe'
+`
+  assert.equal(findForeignPath(block, 'darwin'), 'windows')
+  assert.equal(findForeignPath(block, 'win32'), null)
+})
+
+test('findForeignPath: does not mistake URLs for Windows drive paths', () => {
+  const block = `
+- id: dsh-world
+  config:
+    outlets:
+      - url: http://127.0.0.1:8931/reply
+      - url: https://registry.npmjs.org/
+`
+  assert.equal(findForeignPath(block, 'darwin'), null)
+})
+
+test('findForeignPath: detects POSIX-only paths on Windows', () => {
+  const block = `
+- id: local-tool
+  config:
+    command: '/Applications/DeepSeek Harness.app/Contents/MacOS/x'
+`
+  assert.equal(findForeignPath(block, 'win32'), 'posix')
+  assert.equal(findForeignPath(block, 'darwin'), null)
+})
+
+test('mergeYamlPatches: skips Windows-only block on macOS and reports it', () => {
+  const local = `
+- id: keep-me
+  config:
+    a: 1
+`
+  const remote = `
+- id: mcp-manager
+  config:
+    command: 'C:/Users/someone/.venv/Scripts/python.exe'
+- id: portable-block
+  config:
+    a: 2
+`
+  const { merged, addedCount, skipped } = mergeYamlPatches(local, remote, { platform: 'darwin' })
+  assert.equal(addedCount, 1)
+  assert.deepEqual(skipped, [{ id: 'mcp-manager', reason: 'windows' }])
+  assert.match(merged, /- id: portable-block/)
+  assert.doesNotMatch(merged, /mcp-manager/)
+})
+
+test('mergeYamlPatches: keeps the same block on Windows', () => {
+  const local = `
+- id: keep-me
+  config:
+    a: 1
+`
+  const remote = `
+- id: mcp-manager
+  config:
+    command: 'C:/Users/someone/.venv/Scripts/python.exe'
+`
+  const { addedCount, skipped } = mergeYamlPatches(local, remote, { platform: 'win32' })
+  assert.equal(addedCount, 1)
+  assert.deepEqual(skipped, [])
+})
+
+test('mergeYamlPatches: a skipped id is not re-added by a later duplicate', () => {
+  const remote = `
+- id: dup
+  config:
+    p: 'C:/x/y'
+- id: dup
+  config:
+    p: 'portable'
+`
+  const { addedCount, skipped } = mergeYamlPatches('', remote, { platform: 'linux' })
+  assert.equal(addedCount, 0)
+  assert.equal(skipped.length, 1)
 })
