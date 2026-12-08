@@ -1,7 +1,7 @@
 {
   "version": 1,
   "profile": "desktop",
-  "updatedAt": "2026-12-04T15:19:56.965Z",
+  "updatedAt": "2026-12-08T08:32:56.779Z",
   "updatedBy": "DESKTOP-QE51K9H",
   "dependencies": {
     "@deepseek-ai/dsh-computer-use": "0.2.2-rc.1",
@@ -20,8 +20,10 @@
     "dsh-any-audio": "file:C:/Git-repo-my/个人成长/DSH-anyaudio插件-BV1tMxd6vEAM/dsh-any-audio-0.5.2.tgz",
     "dsh-better-sidebar": "0.33.0",
     "dsh-builtin-browser": "1.0.1",
+    "dsh-claude-design": "2.16.0",
     "dsh-claude-preset": "file:C:/Users/yuhang/.dsh/plugin-tarballs/dsh-claude-preset-1.0.1.tgz",
     "dsh-client-auto-continue": "0.21.1",
+    "dsh-deep-ptc-mode": "2.6.2",
     "dsh-deja": "0.25.1",
     "dsh-file-upload": "0.5.4",
     "dsh-ide-git": "0.36.0",
@@ -39,13 +41,13 @@
     "dsh-structured": "1.3.7",
     "dsh-super-kanban": "0.10.8",
     "dsh-synapse": "^0.5.11",
+    "dsh-video-vision": "link:C:/Git-repo-my/个人成长/DSH-video-vision插件-BV1NqxL6WEfW/repo",
     "dsh-visual-option": "file:C:/Git-repo-my/个人成长/DSH-visual-option插件-BV1e1sG64EUi/dsh-visual-option-0.2.25.tgz",
     "dsh-voice-mode": "0.7.45",
     "dsh-workbuddy-bridge": "0.5.9",
     "dsh-workflow-canvas": "file:C:/Users/yuhang/.dsh/plugin-tarballs/dsh-workflow-canvas-1.7.2.tgz",
     "dsh-workspace-graph": "0.2.0",
-    "dsh-world": "file:C:/Users/yuhang/.dsh/plugin-tarballs/dsh-world-0.8.5.tgz",
-    "dsh-video-vision": "link:C:/Git-repo-my/个人成长/DSH-video-vision插件-BV1NqxL6WEfW/repo"
+    "dsh-world": "file:C:/Users/yuhang/.dsh/plugin-tarballs/dsh-world-0.8.5.tgz"
   },
   "bundles": [
     "@deepseek-ai/dsh-base",
@@ -71,7 +73,6 @@
     "dsh-mattpocock-skills-deck",
     "dsh-pstack",
     "dsh-synapse",
-    "dsh-soul",
     "dsh-notify-me",
     "dsh-client-auto-continue",
     "dsh-research",
@@ -80,7 +81,6 @@
     "dsh-session-navigator",
     "dsh-claude-preset",
     "dsh-agent-soul",
-    "@openviking/dsh-memory-plugin",
     "@vibe-x/dsh-html-workbench",
     "dsh-a2ui",
     "dsh-motion-ui",
@@ -92,6 +92,9 @@
     "dsh-visual-option",
     "dsh-ide-git",
     "@dsh-external/dt-probe",
-    "dsh-video-vision"
+    "dsh-video-vision",
+    "dsh-claude-design",
+    "dsh-agent-memory",
+    "dsh-deep-ptc-mode"
   ]
 }
