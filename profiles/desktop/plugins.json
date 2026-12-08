@@ -1,7 +1,7 @@
 {
   "version": 1,
   "profile": "desktop",
-  "updatedAt": "2026-12-08T08:32:56.779Z",
+  "updatedAt": "2026-12-08T13:51:57.158Z",
   "updatedBy": "DESKTOP-QE51K9H",
   "dependencies": {
     "@deepseek-ai/dsh-computer-use": "0.2.2-rc.1",
@@ -94,7 +94,6 @@
     "@dsh-external/dt-probe",
     "dsh-video-vision",
     "dsh-claude-design",
-    "dsh-agent-memory",
     "dsh-deep-ptc-mode"
   ]
 }
