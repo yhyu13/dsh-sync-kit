@@ -405,7 +405,7 @@ export function applyProfile(profileName, { dryRun = false, registry = DEFAULT_R
 
   console.log(`\nInstalling dependencies with bundled pnpm in ${local.dir} (registry: ${registry})...`)
   try {
-    const pnpmArgs = ['install', `--registry=${registry}`]
+    const pnpmArgs = ['install', `--registry=${registry}`, '--config.ignore-scripts=true']
     execFileSync(process.execPath, [pnpmMjs, ...pnpmArgs], {
       cwd: local.dir,
       stdio: 'inherit',
