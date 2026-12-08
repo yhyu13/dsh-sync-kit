@@ -127,7 +127,26 @@ export function getBlockId(blockText) {
   return m ? m[1].trim() : null
 }
 
-export function mergeYamlPatches(localYaml, remoteYaml) {
+// Absolute paths that only exist on one platform. A block carrying one is
+// machine-specific config: merging it into another platform writes a path that
+// can never resolve there (e.g. a Windows `C:\...python.exe` MCP command or a
+// `C:/Users/.../SELF.md` self path), so the block is skipped instead.
+const WINDOWS_ABS_PATH = /(?<![A-Za-z])[A-Za-z]:[\\/][^\s'"`]*/
+// The lookbehind keeps URLs such as https://example.com/home/x out of the match.
+const POSIX_ABS_PATH = /(?<![\w:/])\/(?:Applications|usr|opt|home|Library)\/[^\s'"`]*/
+
+/**
+ * Return 'windows' | 'posix' | null: which foreign platform's absolute path the
+ * block contains, relative to `platform`.
+ */
+export function findForeignPath(blockText, platform = process.platform) {
+  const text = String(blockText || '')
+  if (platform !== 'win32' && WINDOWS_ABS_PATH.test(text)) return 'windows'
+  if (platform === 'win32' && POSIX_ABS_PATH.test(text)) return 'posix'
+  return null
+}
+
+export function mergeYamlPatches(localYaml, remoteYaml, { platform = process.platform } = {}) {
   const localBlocks = splitYamlBlocks(localYaml)
   const remoteBlocks = splitYamlBlocks(remoteYaml)
 
@@ -138,22 +157,29 @@ export function mergeYamlPatches(localYaml, remoteYaml) {
   }
 
   const added = []
+  const skipped = []
   for (const rb of remoteBlocks) {
     const id = getBlockId(rb)
     // Don't import legacy dsh-sync plugin block
     if (id === 'dsh-sync') continue
     if (id && !existingIds.has(id)) {
+      const foreign = findForeignPath(rb, platform)
+      if (foreign) {
+        skipped.push({ id, reason: foreign })
+        existingIds.add(id)
+        continue
+      }
       added.push(rb.trimEnd())
       existingIds.add(id)
     }
   }
 
   if (added.length === 0) {
-    return { merged: localYaml, addedCount: 0 }
+    return { merged: localYaml, addedCount: 0, skipped }
   }
 
   let merged = localYaml.trimEnd() + '\n\n' + added.join('\n\n') + '\n'
-  return { merged, addedCount: added.length }
+  return { merged, addedCount: added.length, skipped }
 }
 
 // ---------------------------------------------------------------- Core Actions
@@ -364,7 +390,11 @@ export function applyProfile(profileName, { dryRun = false, registry = DEFAULT_R
   let mergedPatch = local.patchYaml
   if (existsSync(patchSourcePath)) {
     const remotePatch = readFileSync(patchSourcePath, 'utf8')
-    const { merged, addedCount } = mergeYamlPatches(local.patchYaml, remotePatch)
+    const { merged, addedCount, skipped = [] } = mergeYamlPatches(local.patchYaml, remotePatch)
+    for (const s of skipped) {
+      const what = s.reason === 'windows' ? 'Windows-only' : 'POSIX-only'
+      console.log(`  [patch] ! skipped ${s.id}: contains a ${what} absolute path (not merged on ${process.platform})`)
+    }
     if (addedCount > 0) {
       console.log(`  [patch] + Merged ${addedCount} configuration block(s) from remote cordis.patch.yml`)
       mergedPatch = merged

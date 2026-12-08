@@ -50,3 +50,4 @@ node dsh-git-plugin-sync.mjs status
 1. **官方源保证版本即时性**：默认固定走官方 `https://registry.npmjs.org/`，避免国内镜像源同步滞后导致版本未命中错误（如 `@vllm-sr/dsh@0.9.1`）。可通过 `--registry <url>` 自定义。
 2. **跨机绝对路径安全**：若某插件在源机器上是本地私有路径（如 `C:/Users/...`），同步器会自动检测本地可达性，若目标机器缺少该路径会自动跳过并警告，绝不会导致整个 `pnpm install` 失败。
 3. **私有插件离线同步**：源端运行 `export --vendor-tarballs` 可将本地私有 `.tgz` 自动归档至 `vendor/` 随 Git 同步，目标机器可直接便携安装。
+4. **配置块按平台跳过**：`cordis.patch.yml` 里含异机绝对路径的块，`apply` 不再照搬，而是跳过并打印 `[patch] ! skipped <id>`（如 Windows 的 `C:\...python.exe` 或 `C:/Users/.../SELF.md`）。同一块在它自己的平台上仍会正常合并：判定依据是当前 `process.platform`，Windows 块只在 `win32` 生效，`/Applications`、`/usr`、`/home` 等 POSIX 块只在非 Windows 生效。
