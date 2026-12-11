@@ -1,7 +1,7 @@
 {
   "version": 1,
   "profile": "desktop",
-  "updatedAt": "2026-12-08T13:51:57.158Z",
+  "updatedAt": "2026-12-11T14:59:17.927Z",
   "updatedBy": "DESKTOP-QE51K9H",
   "dependencies": {
     "@deepseek-ai/dsh-computer-use": "0.2.2-rc.1",
@@ -27,10 +27,12 @@
     "dsh-deja": "0.25.1",
     "dsh-file-upload": "0.5.4",
     "dsh-ide-git": "0.36.0",
+    "dsh-im-connect": "file:C:/Git-repo-my/个人成长/deepseek-harness/cases/GC69ks1/dsh-im-connect-0.1.0.tgz",
     "dsh-mattpocock-skills-deck": "1.9.0-beta.33",
     "dsh-mermaid-plus": "0.6.2",
     "dsh-motion-ui": "^0.8.12",
     "dsh-notify-me": "file:C:/Git-repo-my/个人成长/documents/dsh-plugin-packages/dsh-notify-me-1.26.0.tgz",
+    "dsh-obsidian": "file:C:/Git-repo-my/个人成长/deepseek-harness/cases/GC69ks1/dsh-obsidian-1.0.0.tgz",
     "dsh-pstack": "0.5.2",
     "dsh-research": "link:C:/Users/yuhang/.dsh/local-plugins/dsh-research",
     "dsh-rimlight": "1.1.5",
@@ -47,7 +49,8 @@
     "dsh-workbuddy-bridge": "0.5.9",
     "dsh-workflow-canvas": "file:C:/Users/yuhang/.dsh/plugin-tarballs/dsh-workflow-canvas-1.7.2.tgz",
     "dsh-workspace-graph": "0.2.0",
-    "dsh-world": "file:C:/Users/yuhang/.dsh/plugin-tarballs/dsh-world-0.8.5.tgz"
+    "dsh-world": "file:C:/Users/yuhang/.dsh/plugin-tarballs/dsh-world-0.8.5.tgz",
+    "dsh-wps-plugin": "file:C:/Git-repo-my/个人成长/deepseek-harness/cases/GC69ks1/dsh-wps-plugin-0.2.1.tgz"
   },
   "bundles": [
     "@deepseek-ai/dsh-base",
@@ -64,13 +67,11 @@
     "dsh-mermaid-plus",
     "@tt-a1i/archify-dsh",
     "@next-ai-drawio/dsh",
-    "dsh-super-kanban",
     "dsh-workspace-graph",
     "@deepseek-ai/dsh-experimental-forge-bundle",
     "dsh-share",
     "dsh-builtin-browser",
     "dsh-workbuddy-bridge",
-    "dsh-mattpocock-skills-deck",
     "dsh-pstack",
     "dsh-synapse",
     "dsh-notify-me",
@@ -80,7 +81,6 @@
     "@kadaliao/dsh-images",
     "dsh-session-navigator",
     "dsh-claude-preset",
-    "dsh-agent-soul",
     "@vibe-x/dsh-html-workbench",
     "dsh-a2ui",
     "dsh-motion-ui",
@@ -91,9 +91,12 @@
     "dsh-better-sidebar",
     "dsh-visual-option",
     "dsh-ide-git",
-    "@dsh-external/dt-probe",
     "dsh-video-vision",
     "dsh-claude-design",
-    "dsh-deep-ptc-mode"
+    "dsh-deep-ptc-mode",
+    "dsh-obsidian",
+    "dsh-im-connect",
+    "dsh-wps-plugin",
+    "dsh-agent-soul"
   ]
 }

@@ -462,8 +462,9 @@
 - id: agent-default-model
   name: "@deepseek-ai/dsh-agent-default-model"
   config:
-    provider: local-kilo
-    model: xd/deepseek/deepseek-v4.1-flash
+    provider: deepseek-account
+    model: deepseek-flash
+    reasoningEffort: low
 
 - id: mcp-manager
   config:
@@ -484,6 +485,40 @@
           WINDOWS_MCP_MAX_IMAGE_WIDTH: '2560'
           WINDOWS_MCP_MAX_IMAGE_HEIGHT: '1440'
           PYTHONUTF8: '1'
+        enabled: true
+      github:
+        transport: stdio
+        command: 'C:\Program Files\nodejs\node.exe'
+        args:
+          - 'C:\Git-repo-my\个人成长\deepseek-harness\cases\GC69ks1\pkg-server-github\dist\index.js'
+        env:
+          GITHUB_PERSONAL_ACCESS_TOKEN: !!js "process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN ?? ''"
+        enabled: true
+      feishu-docs:
+        transport: stdio
+        command: 'C:/Program Files/nodejs/node.exe'
+        args:
+          - 'C:/Git-repo-my/个人成长/deepseek-harness/cases/GC69ks1/pkg-feishu-mcp/node_modules/feishu-mcp/dist/cli.js'
+          - '--stdio'
+          - '--port'
+          - '3338'
+        env:
+          FEISHU_APP_ID: !!js "process.env.FEISHU_APP_ID ?? ''"
+          FEISHU_APP_SECRET: !!js "process.env.FEISHU_APP_SECRET ?? ''"
+        enabled: true
+      notion:
+        transport: streamable-http
+        url: 'https://mcp.notion.com/mcp'
+        headers:
+          Authorization: !!js "process.env.NOTION_TOKEN ? ('Bearer ' +
+            process.env.NOTION_TOKEN) : ''"
+        enabled: true
+      linear:
+        transport: streamable-http
+        url: 'https://mcp.linear.app/mcp'
+        headers:
+          Authorization: !!js "process.env.LINEAR_TOKEN ? ('Bearer ' +
+            process.env.LINEAR_TOKEN) : ''"
         enabled: true
 # auto-continue: 断网/输出上限/静默回合/宿主重启后自动续跑；
 # resumeCompletedTurns=true 打开 Autonomous loop 模式（正常完成也继续），
@@ -506,6 +541,7 @@
       session-9d62d4d8-c053-4fc4-92ad-296e35581698: off
       session-b5fbf50c-727e-4d0c-88d7-7f2a1b7c094d: off
       session-e739306c-0532-4d21-865d-aa5313b46975: off
+      session-a14d1df7-b84f-4d34-bcbe-ab3d9c7a642d: recover
     resumeGoals: true
     loopMaxIterations: 10
 - id: dsh-world
@@ -522,3 +558,32 @@
   name: 'dsh-agent-memory'
   config:
     selfPath: 'C:/Users/yuhang/.dsh/memory/hub/SELF.md'
+
+- id: obsidian
+  name: dsh-obsidian
+  config:
+    vaultPath: 'C:/Git-repo-my/个人成长/deepseek-harness/cases/GC69ks1/test_vault'
+    useCli: false
+    vaultWorkspaceOnly: false
+
+- id: im-connect
+  name: dsh-im-connect
+  config:
+    logLevel: info
+    feishu:
+      appId: ''
+      appSecret: ''
+    weixin:
+      enabled: true
+      baseUrl: 'https://ilinkai.weixin.qq.com'
+      botAgent: 'dsh-im-connect'
+    dsh:
+      profile: headless
+      permissionMode: workspace-write
+      approvalPolicy: never
+
+- id: tool-wps
+  name: dsh-wps-plugin
+  config:
+    enabled: true
+    timeoutMs: 30000
