@@ -5,8 +5,7 @@
   "deviceId": "9fee04c85ac597635f3d55dd12e2762f",
   "profile": "desktop",
   "pluginPath": "~/.dsh/profiles/desktop/node_modules/dsh-plugin-dsh-sync",
-  "pluginVersion": "0.10.25",
-  "role": "host",
+  "role": "sub",
   "scope": {
     "sets": [
       "sessions",
@@ -32,5 +31,7 @@
     }
   },
   "notes": "",
-  "updatedAt": "2026-12-03T14:09:22.650Z"
+  "updatedAt": "2026-12-03T14:09:22.650Z",
+  "installedPlugins": null,
+  "installReport": "pending"
 }
