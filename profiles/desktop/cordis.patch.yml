@@ -1,450 +1,32 @@
 # Your patch layer for this dsh profile, applied after every bundle layer:
 # a top-level YAML array of loader patch entries (id-targeted config
 # overrides, disables, and insert lists; `!!js` expressions allowed).
-- id: ui-chat
-  name: "@deepseek-ai/dsh-client-ui-chat"
-  config:
-    transcriptView: verbose
-    performanceUsage: detailed
-- id: ui-settings
-  name: "@deepseek-ai/dsh-client-ui-settings"
-  config:
-    enabled: true
 - id: ui-settings-account
   name: "@deepseek-ai/dsh-client-ui-settings-account"
   config:
     version: 1
     step: done
+    purpose: development
+    process: compact
+    completion: completed
     usage: detailed
     developerTools: true
-    purpose: null
-    process: standard
-    completion: api-key
-- id: ui-theme
-  name: "@deepseek-ai/dsh-client-ui-theme"
+- id: ui-chat
+  name: "@deepseek-ai/dsh-client-ui-chat"
   config:
-    preference: dark
-- id: locale
-  name: "@deepseek-ai/dsh-client-locale"
+    transcriptView: compact
+    collapseTiming: next-input
+    foldedReplies: final
+    performanceUsage: compact
+    linkOpening: new-tab
+- id: ui-settings
+  name: "@deepseek-ai/dsh-client-ui-settings"
   config:
-    preference: en
-- id: session-log-deepseek
-  name: "@deepseek-ai/dsh-session-log-deepseek"
+    enabled: true
+- id: action-cards
+  name: "@deepseek-ai/dsh-action-cards"
   config:
     enabled: false
-- id: plugin-market
-  name: "@deepseek-ai/dsh-plugin-market"
-  config:
-    indexes:
-      - https://dshopen.org/index.json
-- id: llm-pi-ai
-  name: "@deepseek-ai/dsh-llm-pi-ai"
-  config:
-    providers:
-      vllm-sr:
-        displayName: System Duo (vLLM Semantic Router)
-        apiKeyEnv: VLLM_SR_API_KEY
-        api: openai-completions
-        baseURL: https://app.vllm-sr.ai/v1
-        compat:
-          supportsDeveloperRole: false
-          supportsStore: false
-          maxTokensField: max_tokens
-          requiresReasoningContentOnAssistantMessages: true
-        timeoutMs: 600000
-        models:
-          - id: vllm-sr/d3-ultra
-            name: vllm-sr/d3-ultra
-          - id: vllm-sr/d3-turbo
-            name: vllm-sr/d3-turbo
-          - id: vllm-sr/d3
-            name: vllm-sr/d3
-          - id: vllm-sr/d3-flash
-            name: vllm-sr/d3-flash
-          - id: vllm-sr/d3-mini
-            name: vllm-sr/d3-mini
-          - id: vllm-sr/d3-nano
-            name: vllm-sr/d3-nano
-          - id: vllm-sr/d3-lite
-            name: vllm-sr/d3-lite
-          - id: vllm-sr/d3-edge
-            name: vllm-sr/d3-edge
-          - id: vllm-sr/vela3-turbo
-            name: vllm-sr/vela3-turbo
-          - id: vllm-sr/vela3-flash
-            name: vllm-sr/vela3-flash
-          - id: vllm-sr/auto
-            name: vllm-sr/auto
-            contextWindow: 131072
-            maxTokens: 32768
-            input:
-              - text
-              - image
-            compat:
-              chatTemplateKwargs: {}
-              chatTemplateArgs: {}
-          - id: vllm-sr/norn-1
-            name: vllm-sr/norn-1
-      kilo:
-        displayName: kilo
-        apiKeyEnv: KILO_API_KEY
-        api: openai-responses
-        baseURL: https://api.kilo.ai/api/gateway
-        models:
-          - id: google/gemini-4-hydrogen
-            name: "Google: Gemini 4 Hydrogen"
-            contextWindow: 1048576
-            maxTokens: 943718
-          - id: openai/gpt-6.2-sol-fast
-            name: "OpenAI: GPT-6.2 Sol (Fast)"
-            contextWindow: 1050000
-            maxTokens: 128000
-        compat:
-          supportsDeveloperRole: false
-      xd:
-        displayName: Cindy XD
-        apiKeyEnv: XD_BASE_URL1_KEY
-        api: openai-completions
-        baseURL: https://llm-api.cindy.com.cn/v1
-        compat:
-          supportsDeveloperRole: false
-          supportsStore: false
-          maxTokensField: max_tokens
-          requiresReasoningContentOnAssistantMessages: true
-        timeoutMs: 600000
-        models:
-          - id: auto
-            name: auto
-            contextWindow: 400000
-            maxTokens: 128000
-            input:
-              - text
-              - image
-          - id: tencent/hy4
-            name: tencent/hy4
-            contextWindow: 960000
-            maxTokens: 64000
-            input: []
-            compat:
-              chatTemplateKwargs: {}
-              chatTemplateArgs: {}
-          - id: deepseek/deepseek-v4-pro
-            name: deepseek/deepseek-v4-pro
-            contextWindow: 1000000
-            maxTokens: 384000
-            input:
-              - text
-          - id: openai/gpt-6-luna
-            name: openai/gpt-6-luna
-            contextWindow: 1050000
-            maxTokens: 128000
-            input:
-              - text
-              - image
-            compat:
-              chatTemplateKwargs: {}
-              chatTemplateArgs: {}
-          - id: tencent/hy4-flash
-            name: tencent/hy4-flash
-            contextWindow: 960000
-            maxTokens: 64000
-          - id: cindy/web-search
-            name: cindy/web-search
-            contextWindow: 1000000
-            maxTokens: 384000
-          - id: byok-openai-codex/gpt-6-luna
-            name: byok-openai-codex/gpt-6-luna
-            contextWindow: 272000
-            input:
-              - text
-              - image
-          - id: cindy/auto-review
-            name: cindy/auto-review
-            contextWindow: 262144
-            maxTokens: 262144
-          - id: cindy/transcription
-            name: cindy/transcription
-          - id: tencent/hy3
-            name: tencent/hy3
-            contextWindow: 262144
-            maxTokens: 128000
-            input:
-              - text
-          - id: byok-openai-codex/gpt-6-sol
-            name: byok-openai-codex/gpt-6-sol
-            contextWindow: 272000
-            input:
-              - text
-              - image
-          - id: bytedance-seed/seed-2.1-pro
-            name: bytedance-seed/seed-2.1-pro
-            contextWindow: 256000
-            maxTokens: 256000
-            input: []
-            compat:
-              chatTemplateKwargs: {}
-              chatTemplateArgs: {}
-          - id: gemini-3.5-flash
-            name: gemini-3.5-flash
-            contextWindow: 1048576
-            maxTokens: 65535
-            input:
-              - text
-              - image
-          - id: qwen/qwen3.8-flash
-            name: qwen/qwen3.8-flash
-            contextWindow: 991808
-            maxTokens: 131072
-            input:
-              - text
-              - image
-            compat:
-              chatTemplateKwargs: {}
-              chatTemplateArgs: {}
-          - id: qwen/qwen-image-3-pro
-            name: qwen/qwen-image-3-pro
-          - id: gemini-3.1-flash-image
-            name: gemini-3.1-flash-image
-            contextWindow: 65536
-            maxTokens: 32768
-          - id: byok-openai-codex/gpt-6.1-sol
-            name: byok-openai-codex/gpt-6.1-sol
-            contextWindow: 272000
-            input:
-              - text
-              - image
-          - id: elevenlabs/eleven_multilingual_v2
-            name: elevenlabs/eleven_multilingual_v2
-          - id: byok-openai-codex/gpt-6.1-terra
-            name: byok-openai-codex/gpt-6.1-terra
-          - id: elevenlabs/eleven_v3
-            name: elevenlabs/eleven_v3
-          - id: text-embedding-3-small
-            name: text-embedding-3-small
-            contextWindow: 8191
-          - id: bytedance-seed/seedream-5-lite
-            name: bytedance-seed/seedream-5-lite
-          - id: typesafe/jev-1.13
-            name: typesafe/jev-1.13
-            contextWindow: 32000
-          - id: alibaba/wan-3.0
-            name: alibaba/wan-3.0
-          - id: byok-openai-codex/gpt-6.2-sol
-            name: byok-openai-codex/gpt-6.2-sol
-          - id: deepseek/deepseek-v4.1-flash
-            name: deepseek/deepseek-v4.1-flash
-            contextWindow: 1000000
-            maxTokens: 384000
-            input:
-              - text
-            compat:
-              chatTemplateKwargs: {}
-              chatTemplateArgs: {}
-          - id: minimax/minimax-m3.1-flash
-            name: minimax/minimax-m3.1-flash
-            contextWindow: 1000000
-            maxTokens: 524288
-            input: []
-            compat:
-              chatTemplateKwargs: {}
-              chatTemplateArgs: {}
-          - id: minimax/minimax-h3
-            name: minimax/minimax-h3
-          - id: gemini-3-pro-image
-            name: gemini-3-pro-image
-            contextWindow: 65536
-            maxTokens: 32768
-            input:
-              - text
-              - image
-          - id: cindy/realtime
-            name: cindy/realtime
-          - id: doubao-seedance-2-0-260128
-            name: doubao-seedance-2-0-260128
-          - id: deepseek/deepseek-v4-flash
-            name: deepseek/deepseek-v4-flash
-            contextWindow: 1000000
-            maxTokens: 384000
-            input:
-              - text
-          - id: openai/gpt-image-2.6-flare
-            name: openai/gpt-image-2.6-flare
-          - id: openai/gpt-image-2.6-sunburst
-            name: openai/gpt-image-2.6-sunburst
-          - id: gpt-5.6-luna
-            name: gpt-5.6-luna
-            contextWindow: 1050000
-            maxTokens: 128000
-            input:
-              - text
-              - image
-          - id: google/gemini-3.7-flash
-            name: google/gemini-3.7-flash
-            contextWindow: 1048576
-            maxTokens: 65536
-            input:
-              - text
-              - image
-          - id: typesafe/jev-1.14
-            name: typesafe/jev-1.14
-            contextWindow: 262144
-          - id: cindy/realtime-pro
-            name: cindy/realtime-pro
-          - id: google/gemini-3.8-flash
-            name: google/gemini-3.8-flash
-            contextWindow: 1048576
-            maxTokens: 65536
-            input:
-              - text
-              - image
-          - id: deepseek/deepseek-v4-flash-vision-exp
-            name: deepseek/deepseek-v4-flash-vision-exp
-            contextWindow: 1000000
-            maxTokens: 384000
-            input:
-              - text
-              - image
-          - id: gemini-3.6-flash
-            name: gemini-3.6-flash
-            contextWindow: 1048576
-            maxTokens: 65536
-            input:
-              - text
-              - image
-          - id: gpt-image-2
-            name: gpt-image-2
-          - id: doubao-seedance-2-0-fast-260128
-            name: doubao-seedance-2-0-fast-260128
-          - id: qwen/qwen-audio-3.1-tts-plus
-            name: qwen/qwen-audio-3.1-tts-plus
-          - id: x-ai-grok/grok-4.6
-            name: x-ai-grok/grok-4.6
-            contextWindow: 500000
-            maxTokens: 500000
-            input:
-              - text
-              - image
-          - id: bytedance/seedance-2.5
-            name: bytedance/seedance-2.5
-          - id: tencent/hy4-preview
-            name: tencent/hy4-preview
-            contextWindow: 960000
-            maxTokens: 64000
-            input:
-              - text
-          - id: voyage/voyage-code-3
-            name: voyage/voyage-code-3
-            contextWindow: 32000
-          - id: google/gemini-embedding-2
-            name: google/gemini-embedding-2
-            contextWindow: 8192
-          - id: elevenlabs/scribe_v2
-            name: elevenlabs/scribe_v2
-          - id: voyage/voyage-context-4
-            name: voyage/voyage-context-4
-            contextWindow: 120000
-          - id: gpt-image-1.5
-            name: gpt-image-1.5
-          - id: voyage/voyage-4-large
-            name: voyage/voyage-4-large
-            contextWindow: 32000
-          - id: voyage/voyage-4
-            name: voyage/voyage-4
-            contextWindow: 32000
-          - id: microsoft/mai-image-2.6
-            name: microsoft/mai-image-2.6
-            contextWindow: 32000
-          - id: text-embedding-3-large
-            name: text-embedding-3-large
-            contextWindow: 8191
-          - id: bytedance-seed/seedream-5-pro
-            name: bytedance-seed/seedream-5-pro
-          - id: qwen/qwen-image-3
-            name: qwen/qwen-image-3
-          - id: google/gemini-nano-banana-2.1
-            name: google/gemini-nano-banana-2.1
-            contextWindow: 131072
-            maxTokens: 32768
-            input:
-              - text
-              - image
-          - id: x-ai-grok/grok-4.7
-            name: x-ai-grok/grok-4.7
-            contextWindow: 500000
-            maxTokens: 500000
-            input:
-              - text
-              - image
-            compat:
-              chatTemplateKwargs: {}
-              chatTemplateArgs: {}
-          - id: microsoft/mai-image-2.6-flash
-            name: microsoft/mai-image-2.6-flash
-            contextWindow: 32000
-          - id: openai/gpt-image-2.5-sunburst
-            name: openai/gpt-image-2.5-sunburst
-          - id: openai/gpt-image-2.5-flare
-            name: openai/gpt-image-2.5-flare
-          - id: z-ai/glm-5.3-flash
-            name: z-ai/glm-5.3-flash
-            contextWindow: 1000000
-            maxTokens: 131072
-            input:
-              - text
-              - image
-            compat:
-              chatTemplateKwargs: {}
-              chatTemplateArgs: {}
-          - id: qwen-audio-3.1-realtime-plus
-            name: qwen-audio-3.1-realtime-plus
-          - id: deepseek/deepseek-flash:discount
-            name: deepseek/deepseek-flash:discount
-            contextWindow: 1000000
-            maxTokens: 384000
-          - id: qwen-audio-3.1-realtime-flash
-            name: qwen-audio-3.1-realtime-flash
-          - id: deepseek/deepseek-flash
-            name: deepseek/deepseek-flash
-            contextWindow: 1000000
-            maxTokens: 384000
-            input:
-              - text
-              - image
-          - id: gpt-realtime-2.1-mini
-            name: gpt-realtime-2.1-mini
-          - id: gpt-realtime-2.1
-            name: gpt-realtime-2.1
-            contextWindow: 128000
-            input:
-              - text
-              - image
-          - id: microsoft/mai-image-2.7-flash
-            name: microsoft/mai-image-2.7-flash
-            contextWindow: 32000
-            maxTokens: 4096
-          - id: microsoft/mai-image-2.7
-            name: microsoft/mai-image-2.7
-            contextWindow: 32000
-            maxTokens: 4096
-          - id: bytedance-seed/seedream-5-5
-            name: bytedance-seed/seedream-5-5
-- id: llm-deepseek
-  name: "@deepseek-ai/dsh-llm-deepseek-api-key"
-  config:
-    models:
-      - id: deepseek-flash
-        name: DeepSeek-V4.1-Flash
-        contextWindow: 1048576
-        systemPromptUpdate: in-history
-        toolUpdate: addition-only
-        inputModalities:
-          - text
-          - image
-- id: agent-preset-registry
-  name: "@deepseek-ai/dsh-agent-preset-registry"
-  config:
-    default: standard
-    selectedDefault: claude-code
 - id: permission
   name: "@deepseek-ai/dsh-permission-presets"
   config:
@@ -459,131 +41,55 @@
         sandbox: danger-full-access
         approval: never
     defaultPreset: danger-full-access
+- id: ui-conversation
+  name: "@deepseek-ai/dsh-client-ui-conversation"
+  config:
+    busyEnter: steer
+- id: session-log-deepseek
+  name: "@deepseek-ai/dsh-session-log-deepseek"
+  config:
+    enabled: false
 - id: agent-default-model
   name: "@deepseek-ai/dsh-agent-default-model"
   config:
-    provider: deepseek-account
-    model: deepseek-flash
-    reasoningEffort: low
+    provider: workbuddy
+    model: deepseek-v4.1-flash
+- id: agent-preset-registry
+  name: "@deepseek-ai/dsh-agent-preset-registry"
+  config:
+    default: standard
+    selectedDefault: deep-ptc
+- id: ui-theme
+  name: "@deepseek-ai/dsh-client-ui-theme"
+  config:
+    fontSize: 16
+    preference: dark
+- id: ui-sidebar-documentpreview
+  name: "@deepseek-ai/dsh-client-ui-sidebar-documentpreview"
+  config:
+    newFilePreview: true
+- id: dsh-structured
+  name: dsh-structured
+  config:
+    theme: deepseek
+    visual: true
+    defaultEnabled: true
+    tailReminder: true
+    includeSubagents: false
+    genui: auto
+    contentDepth: beginner
+- id: ui-settings-general
+  name: "@deepseek-ai/dsh-client-ui-settings-general"
+  config:
+    welcomeNoticeVersion: 2026-09-28.1
+- id: llm-deepseek
+  name: "@deepseek-ai/dsh-llm-deepseek-api-key"
+  config:
+    models: []
 
-- id: mcp-manager
-  config:
-    servers:
-      windows-mcp:
-        transport: stdio
-        command: 'C:\Users\yuhang\.windows-computer-use\.venv\Scripts\python.exe'
-        args:
-          - 'C:\Users\yuhang\.windows-computer-use\server\enhanced_server.py'
-          - serve
-          - --no-control
-          - --exclude-tools
-          - PowerShell,FileSystem,Registry,Clipboard,Process,Scrape,Notification
-        env:
-          ANONYMIZED_TELEMETRY: 'false'
-          WINDOWS_MCP_MERGE_WORD_NODES: '1'
-          WINDOWS_MCP_MAX_TREE_ELEMENTS: '600'
-          WINDOWS_MCP_MAX_IMAGE_WIDTH: '2560'
-          WINDOWS_MCP_MAX_IMAGE_HEIGHT: '1440'
-          PYTHONUTF8: '1'
-        enabled: true
-      github:
-        transport: stdio
-        command: 'C:\Program Files\nodejs\node.exe'
-        args:
-          - 'C:\Git-repo-my\个人成长\deepseek-harness\cases\GC69ks1\pkg-server-github\dist\index.js'
-        env:
-          GITHUB_PERSONAL_ACCESS_TOKEN: !!js "process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN ?? ''"
-        enabled: true
-      feishu-docs:
-        transport: stdio
-        command: 'C:/Program Files/nodejs/node.exe'
-        args:
-          - 'C:/Git-repo-my/个人成长/deepseek-harness/cases/GC69ks1/pkg-feishu-mcp/node_modules/feishu-mcp/dist/cli.js'
-          - '--stdio'
-          - '--port'
-          - '3338'
-        env:
-          FEISHU_APP_ID: !!js "process.env.FEISHU_APP_ID ?? ''"
-          FEISHU_APP_SECRET: !!js "process.env.FEISHU_APP_SECRET ?? ''"
-        enabled: true
-      notion:
-        transport: streamable-http
-        url: 'https://mcp.notion.com/mcp'
-        headers:
-          Authorization: !!js "process.env.NOTION_TOKEN ? ('Bearer ' +
-            process.env.NOTION_TOKEN) : ''"
-        enabled: true
-      linear:
-        transport: streamable-http
-        url: 'https://mcp.linear.app/mcp'
-        headers:
-          Authorization: !!js "process.env.LINEAR_TOKEN ? ('Bearer ' +
-            process.env.LINEAR_TOKEN) : ''"
-        enabled: true
-# auto-continue: 断网/输出上限/静默回合/宿主重启后自动续跑；
-# resumeCompletedTurns=true 打开 Autonomous loop 模式（正常完成也继续），
-# loopMaxIterations 为每会话轮数上限，0 表示不限。
-- id: auto-continue
-  config:
-    resumeSubagentSessions: true
-    resumeCompletedTurns: true
-    sessionModes:
-      session-7b9ffff2-16cc-4ce9-b0fe-a38478fa8b7b: off
-      session-5b46b094-b0cf-478e-986c-6f2d9829bb07: off
-      session-6db745f3-16db-4e8d-a0d6-e7894f8a7eb6: off
-      session-588b0da2-ed29-4412-bed7-c071d7cfff75: recover
-      session-cdb8dd72-5e88-4b00-8aad-f54541b119bb: recover
-      session-54a4f449-7912-449e-948b-daa623c62d03: off
-      session-ccc1a2bd-be4e-4a5f-81d3-48e650a96df5: off
-      session-987e5412-77cb-458e-8d59-095c5b478434: off
-      session-831a959e-5aec-413f-988c-998bed978a6a: off
-      session-a659ea76-0d4d-400b-b550-3b107a125ad1: recover
-      session-9d62d4d8-c053-4fc4-92ad-296e35581698: off
-      session-b5fbf50c-727e-4d0c-88d7-7f2a1b7c094d: off
-      session-e739306c-0532-4d21-865d-aa5313b46975: off
-      session-a14d1df7-b84f-4d34-bcbe-ab3d9c7a642d: recover
-    resumeGoals: true
-    loopMaxIterations: 10
-- id: dsh-world
-  name: dsh-world
-  config:
-    bridge: true
-    outlets:
-      - name: eval
-        url: http://127.0.0.1:8931/reply
-        kinds:
-          - reply
-
-- id: dsh-agent-memory
-  name: 'dsh-agent-memory'
-  config:
-    selfPath: 'C:/Users/yuhang/.dsh/memory/hub/SELF.md'
-
-- id: obsidian
-  name: dsh-obsidian
-  config:
-    vaultPath: 'C:/Git-repo-my/个人成长/deepseek-harness/cases/GC69ks1/test_vault'
-    useCli: false
-    vaultWorkspaceOnly: false
-
-- id: im-connect
-  name: dsh-im-connect
-  config:
-    logLevel: info
-    feishu:
-      appId: ''
-      appSecret: ''
-    weixin:
-      enabled: true
-      baseUrl: 'https://ilinkai.weixin.qq.com'
-      botAgent: 'dsh-im-connect'
-    dsh:
-      profile: headless
-      permissionMode: workspace-write
-      approvalPolicy: never
-
-- id: tool-wps
-  name: dsh-wps-plugin
+- id: dsh-old-friend
+  name: dsh-old-friend
   config:
     enabled: true
-    timeoutMs: 30000
+    globalMemory: false
+    minFreq: 2
