@@ -22,13 +22,15 @@
 
 工具已内置在 `dsh-sync-kit` 中（Windows 可直接用 `dsh-plugin-sync.cmd`，macOS/Linux 可用 `./dsh-plugin-sync.sh`）：
 
-### 1. 在有插件的电脑上（源电脑）
+### 1. 在 host 机器上
 安装好插件或调整好配置后，一键导出并推送到 Git：
 ```powershell
 node dsh-git-plugin-sync.mjs export --commit --push
 ```
 *如需同时同步 web profile，追加参数：`--profile all`*  
 *如需同时打包离线私有 `.tgz` 插件包，追加参数：`--vendor-tarballs`*
+
+只有 host 机器可以运行 `export`。其它机器只运行 `sync`。每次 `git push` 前先得到用户确认，详见 `SYNC-POLICY.md`。
 
 ### 2. 在另一台电脑上（目标电脑）
 拉取 Git 仓库并自动安装对齐插件：
