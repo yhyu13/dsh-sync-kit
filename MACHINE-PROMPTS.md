@@ -12,6 +12,7 @@
 ## 已知差异（不必当故障处理）
 
 - `profiles/desktop/plugins.json` 里有大量 `link:C:/...` 与 `file:C:/...`，那是 Windows 源机器的本机路径。其它机器 `apply` 会跳过，装不上属预期。
+- manifest 里的 `git+https://...#<commit>` 依赖由 pnpm 从对应 Git 仓库安装，目标机需要能访问该 remote；`link:C:/...` 这类本机路径仍然会跳过。
 - 如果 `cordis.patch.yml` 里某个配置块含其它平台的绝对路径，`apply` 会按当前平台跳过并打印 `[patch] ! skipped <id>`，不会把异机路径写进本机配置。需要这个块就手动在本机配置里补一份本机路径的版本。
 - 你的机器名 = 显示名转小写短横线（`DESKTOP-QE51K9H` → `desktop-qe51k9h`）。
 

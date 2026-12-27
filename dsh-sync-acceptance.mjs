@@ -23,8 +23,8 @@ const specs = [
   { id: 'A11', file: 'machines/README.md', kind: 'md', mustContain: ['machines/<machine>.json', 'installedPlugins', 'role'] },
   { id: 'A12', file: 'machines/desktop-qe51k9h.json', kind: 'json', mustContain: ['"deviceId"', '"role"', '"installedPlugins"'] },
   { id: 'A13', file: 'dsh-sync-multimachine.test.mjs', kind: 'mjs', mustContain: ['origin.git', 'machine-b', '项通过', 'pluginVersion'] },
-  { id: 'A14', file: 'dsh-git-plugin-sync.mjs', kind: 'mjs', mustContain: ['exportProfile', 'applyProfile', 'findPnpmMjs', 'resolvePortablePath'] },
-  { id: 'A15', file: 'dsh-git-plugin-sync.test.mjs', kind: 'mjs', mustContain: ['node:test', 'mergeYamlPatches', 'resolvePortablePath'] },
+  { id: 'A14', file: 'dsh-git-plugin-sync.mjs', kind: 'mjs', mustContain: ['exportProfile', 'applyProfile', 'findPnpmMjs', 'resolvePortablePath', 'toGitRemoteSpec'] },
+  { id: 'A15', file: 'dsh-git-plugin-sync.test.mjs', kind: 'mjs', mustContain: ['node:test', 'mergeYamlPatches', 'resolvePortablePath', 'toGitRemoteSpec'] },
   { id: 'A16', file: 'GIT-PLUGIN-SYNC-GUIDE.md', kind: 'md', mustContain: ['dsh-git-plugin-sync.mjs', 'export', 'apply'] },
 ]
 

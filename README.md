@@ -36,6 +36,18 @@ node dsh-git-plugin-sync.mjs status
 
 常用参数：`--profile desktop|web|all`、`--dry-run`、`--force`、`--registry <url>`、`--vendor-tarballs`。`export --vendor-tarballs` 会把本地 `.tgz` 私有包复制到 `vendor/`，供其它机器离线安装。
 
+## 开发中的插件
+
+本仓库不保存插件源码。需要继续开发的插件放在它自己的 Git 仓库里，本机 profile 的依赖写成 git 链接，例如：
+
+```json
+"dsh-composer-ai": "git+https://github.com/yhyu13/dsh-composer-ai.git#<commit>"
+```
+
+`export` 会原样保留这种 git 依赖。本机用 `link:` 指向一个干净的 Git 工作副本、且当前 commit 已推到 `origin` 时，`export` 会把它改写成 `git+<remote>#<commit>`，保证其它机器装到同一个提交。有未提交改动、未推送提交或没有 `origin` 的 `link:` 会继续保存成本机路径，其它机器会跳过。
+
+目标机运行 `sync` 或 `apply` 时由 pnpm 从该 git remote 拉取安装，需要目标机能访问 remote。`link:` 只适合单机开发，不要用它跨机。只安装不开发的插件仍用 `.tgz` 放进 `vendor/`。
+
 ## 文件说明
 
 | 路径 | 说明 |

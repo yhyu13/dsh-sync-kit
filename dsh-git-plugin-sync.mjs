@@ -100,6 +100,49 @@ export function toPortablePath(absPath) {
   return val
 }
 
+function gitOutput(cwd, args) {
+  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+}
+
+function samePath(a, b) {
+  const left = resolve(a)
+  const right = resolve(b)
+  return process.platform === 'win32' ? left.toLowerCase() === right.toLowerCase() : left === right
+}
+
+function remoteUrlToGitSpec(remoteUrl) {
+  const url = String(remoteUrl || '').trim()
+  if (!url) return null
+  if (/^git\+/.test(url)) return url
+  if (/^https?:\/\//.test(url)) return `git+${url}`
+  if (/^ssh:\/\//.test(url)) return `git+${url}`
+  const scp = url.match(/^git@([^:]+):(.+)$/)
+  if (scp) return `git+ssh://git@${scp[1]}/${scp[2]}`
+  return null
+}
+
+/**
+ * For a link: dependency that is a clean git checkout with a pushed origin,
+ * return a pinned git remote spec. Local uncommitted work or unpushed commits
+ * deliberately stay as link: so another machine never silently gets a stale copy.
+ */
+export function toGitRemoteSpec(targetDir) {
+  const target = resolve(targetDir)
+  try {
+    const top = gitOutput(target, ['rev-parse', '--show-toplevel'])
+    if (!samePath(top, target)) return null
+    if (gitOutput(target, ['status', '--porcelain', '--untracked-files=no'])) return null
+    const remote = gitOutput(target, ['remote', 'get-url', 'origin'])
+    const commit = gitOutput(target, ['rev-parse', 'HEAD'])
+    if (!remote || !commit) return null
+    if (!gitOutput(target, ['branch', '-r', '--contains', 'HEAD'])) return null
+    const url = remoteUrlToGitSpec(remote)
+    return url ? `${url}#${commit}` : null
+  } catch {
+    return null
+  }
+}
+
 export function isDshRunning() {
   try {
     if (process.platform === 'win32') {
@@ -253,6 +296,19 @@ export function exportProfile(profileName, { commit = false, push = false, vendo
           exportedDeps[dep] = `vendor:${tarName}`
         }
       }
+    }
+  }
+
+  // Clean local git checkouts become pinned git remote links; other link: deps stay machine-local.
+  for (const [dep, ver] of Object.entries(exportedDeps)) {
+    if (!ver.startsWith('link:')) continue
+    const target = resolvePortablePath(ver.slice('link:'.length), local.dir)
+    const gitSpec = toGitRemoteSpec(target)
+    if (gitSpec) {
+      exportedDeps[dep] = gitSpec
+      console.log(`  [git] ${dep} -> ${gitSpec}`)
+    } else {
+      console.log(`  [link] ${dep}: kept as local link (not a clean pushed git checkout)`)
     }
   }
 
@@ -511,6 +567,7 @@ Options:
   --profile <name>       Target profile: 'desktop' (default), 'web', or 'all'
   --registry <url>       NPM registry for pnpm install (default: 'https://registry.npmjs.org/')
   --vendor-tarballs      On export, copy referenced local .tgz files into vendor/ for portability
+  Git dev links          Clean linked git checkouts export as git+<remote>#<commit>
   --commit               Auto git commit when exporting
   --push                 Auto git push when exporting
   --dry-run              Preview changes without writing or running pnpm install

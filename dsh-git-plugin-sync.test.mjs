@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   splitYamlBlocks,
@@ -9,6 +12,7 @@ import {
   findForeignPath,
   resolvePortablePath,
   toPortablePath,
+  toGitRemoteSpec,
 } from './dsh-git-plugin-sync.mjs'
 
 test('splitYamlBlocks: splits multiple yaml array blocks correctly', () => {
@@ -160,4 +164,29 @@ test('mergeYamlPatches: a skipped id is not re-added by a later duplicate', () =
   const { addedCount, skipped } = mergeYamlPatches('', remote, { platform: 'linux' })
   assert.equal(addedCount, 0)
   assert.equal(skipped.length, 1)
+})
+
+test('toGitRemoteSpec: clean linked repo with pushed origin becomes pinned git URL', () => {
+  const root = mkdtempSync(join(tmpdir(), 'dsh-sync-gitlink-'))
+  try {
+    const remoteDir = join(root, 'remote.git')
+    const repo = join(root, 'plugin')
+    mkdirSync(repo, { recursive: true })
+    execFileSync('git', ['init', '--bare', '-q', remoteDir])
+    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: repo })
+    execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: repo })
+    execFileSync('git', ['config', 'user.name', 'test'], { cwd: repo })
+    writeFileSync(join(repo, 'README.md'), 'x')
+    execFileSync('git', ['add', '.'], { cwd: repo })
+    execFileSync('git', ['commit', '-q', '-m', 'init'], { cwd: repo })
+    execFileSync('git', ['remote', 'add', 'origin', remoteDir.replace(/\\/g, '/')], { cwd: repo })
+    execFileSync('git', ['push', '-q', '-u', 'origin', 'main'], { cwd: repo })
+    const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim()
+    execFileSync('git', ['remote', 'set-url', 'origin', 'https://github.com/example/plugin.git'], { cwd: repo })
+    assert.equal(toGitRemoteSpec(repo), `git+https://github.com/example/plugin.git#${head}`)
+    writeFileSync(join(repo, 'README.md'), 'dirty')
+    assert.equal(toGitRemoteSpec(repo), null)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })

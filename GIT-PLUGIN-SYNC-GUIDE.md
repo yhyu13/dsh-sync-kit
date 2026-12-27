@@ -53,3 +53,13 @@ node dsh-git-plugin-sync.mjs status
 2. **跨机绝对路径安全**：若某插件在源机器上是本地私有路径（如 `C:/Users/...`），同步器会自动检测本地可达性，若目标机器缺少该路径会自动跳过并警告，绝不会导致整个 `pnpm install` 失败。
 3. **私有插件离线同步**：源端运行 `export --vendor-tarballs` 可将本地私有 `.tgz` 自动归档至 `vendor/` 随 Git 同步，目标机器可直接便携安装。
 4. **配置块按平台跳过**：`cordis.patch.yml` 里含异机绝对路径的块，`apply` 不再照搬，而是跳过并打印 `[patch] ! skipped <id>`（如 Windows 的 `C:\...python.exe` 或 `C:/Users/.../SELF.md`）。同一块在它自己的平台上仍会正常合并：判定依据是当前 `process.platform`，Windows 块只在 `win32` 生效，`/Applications`、`/usr`、`/home` 等 POSIX 块只在非 Windows 生效。
+
+---
+
+## 四、开发中的插件用 git remote 链接
+
+本仓库不保存插件源码。需要继续开发的插件放在它自己的 Git 仓库里，依赖写成 `git+https://...#<commit>` 这样的 git 链接；`export` 原样写入清单，其它机器 `sync` 或 `apply` 时由 pnpm 通过 git 拉取安装。目标机需要能访问该 remote。
+
+本机用 `link:` 指向本地 Git 工作副本时，只要工作区干净、有 `origin` 且当前 commit 已推到远端，`export` 会自动改成 `git+<remote>#<commit>`。有未提交或未推送改动的工作副本继续保持 `link:`，不会被悄悄同步；这类本机路径在其它机器上会被跳过。
+
+只安装不开发的插件仍然打包成 `.tgz` 放 `vendor/`，由 `export --vendor-tarballs` 处理。

@@ -61,3 +61,9 @@ node -e "const fs=require('fs');for(const f of fs.readdirSync('machines').filter
 - 改别人的 `machines/<别人>.json`
 - 把 `~/.dsh` 下的凭据、token、密钥写进仓库
 - 把 `harness/cases/` 这类含 `node_modules` 的目录提交进来（已 gitignore，别手工强加）
+
+## 七、开发中的插件用 git remote 链接
+
+- 插件源码留在它自己的 Git 仓库，不放进本仓库。
+- 本机开发可以继续用 `link:` 指向本地工作副本。host 运行 `export` 时，干净且有 `origin`、当前 commit 已推到远端的工作副本会被改写成 `git+<remote>#<commit>`；有未提交或未推送改动的不会被同步。
+- 其它机器 `sync` 或 `apply` 时由 pnpm 通过 git remote 安装，需要目标机能访问该 remote。只安装不开发的 `.tgz` 仍放 `vendor/`。
